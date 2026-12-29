@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import AppShell from "@/components/AppShell";
 import { ToastProvider } from "@/components/ToastProvider";
+import { LocaleProvider } from "@/components/LocaleProvider";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
 const geistSans = Geist({
@@ -38,10 +39,12 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full bg-[#0a0a0c] text-neutral-100 flex flex-col">
+        <LocaleProvider>
         <ToastProvider>
           <ServiceWorkerRegister />
           <AppShell>{children}</AppShell>
         </ToastProvider>
+        </LocaleProvider>
       </body>
     </html>
   );

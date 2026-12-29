@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import { AlertTriangle, X } from 'lucide-react';
 import { useEffect } from 'react';
 
@@ -22,6 +24,7 @@ export function ConfirmDialog({
   onConfirm,
   onClose,
 }: ConfirmDialogProps) {
+  const { t: tr } = usePreferences();
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !isBusy) onClose();
@@ -59,7 +62,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onClose}
             disabled={isBusy}
-            aria-label="Закрыть"
+            aria-label={tr("Закрыть")}
             className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-50"
           >
             <X className="h-5 w-5" />
@@ -71,9 +74,7 @@ export function ConfirmDialog({
             onClick={onClose}
             disabled={isBusy}
             className="min-h-11 rounded-lg border border-neutral-800 px-4 text-sm font-semibold text-neutral-300 hover:bg-neutral-800 disabled:opacity-50"
-          >
-            Отмена
-          </button>
+          >{tr("Отмена")}</button>
           <button
             type="button"
             onClick={onConfirm}
@@ -84,7 +85,7 @@ export function ConfirmDialog({
                 : 'bg-teal-500 text-black hover:bg-teal-400'
             }`}
           >
-            {isBusy ? 'Выполняем…' : confirmLabel}
+            {isBusy ? tr("Выполняем…") : tr(confirmLabel)}
           </button>
         </div>
       </div>

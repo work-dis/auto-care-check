@@ -1,6 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { usePreferences } from '@/components/LocaleProvider';
+
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Plus, Car, Trash2, Calendar, Gauge, AlertTriangle, X, Star } from 'lucide-react';
 import { vehicleSchema } from '@/lib/validation';
@@ -24,6 +26,7 @@ interface Vehicle {
 }
 
 export default function VehiclesPage() {
+  const { t: tr, formatLocale } = usePreferences();
   const { showToast } = useToast();
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -51,27 +54,27 @@ export default function VehiclesPage() {
   const [apiError, setApiError] = useState<string | null>(null);
 
   // Fetch vehicles
-  const fetchVehicles = async () => {
+  const fetchVehicles = useCallback(async () => {
     try {
       const res = await fetch('/api/vehicles');
       const data = await res.json();
       if (res.ok) {
         setVehicles(data.vehicles);
       } else {
-        setApiError(data.error?.message || 'Не удалось загрузить список автомобилей');
+        setApiError(data.error?.message || tr("Не удалось загрузить список автомобилей"));
       }
     } catch (err) {
       console.error(err);
-      setApiError('Сетевая ошибка при загрузке автомобилей');
+      setApiError(tr("Сетевая ошибка при загрузке автомобилей"));
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [tr]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchVehicles();
-  }, []);
+  }, [fetchVehicles]);
 
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -135,16 +138,16 @@ export default function VehiclesPage() {
           notes: '',
         });
         fetchVehicles();
-        showToast('Автомобиль успешно добавлен', 'success');
+        showToast(tr("Автомобиль успешно добавлен"), 'success');
       } else {
-        setApiError(data.error?.message || 'Не удалось сохранить автомобиль');
+        setApiError(data.error?.message || tr("Не удалось сохранить автомобиль"));
         if (data.error?.fieldErrors) {
           setErrors(data.error.fieldErrors);
         }
       }
     } catch (err) {
       console.error(err);
-      setApiError('Сетевая ошибка при сохранении автомобиля');
+      setApiError(tr("Сетевая ошибка при сохранении автомобиля"));
     } finally {
       setIsSubmitting(false);
     }
@@ -159,14 +162,14 @@ export default function VehiclesPage() {
         const res = await fetch(`/api/vehicles/${id}`, { method: 'DELETE' });
         if (res.ok) {
           fetchVehicles();
-          showToast(`Автомобиль «${name}» отправлен в архив`, 'info');
+          showToast(tr("Автомобиль «{0}» отправлен в архив", name), 'info');
         } else {
           const data = await res.json();
-          showToast(data.error?.message || 'Не удалось архивировать автомобиль', 'error');
+          showToast(data.error?.message || tr("Не удалось архивировать автомобиль"), 'error');
         }
       } catch (err) {
         console.error(err);
-        showToast('Сетевая ошибка при архивации', 'error');
+        showToast(tr("Сетевая ошибка при архивации"), 'error');
       }
     } else {
       // First click = ask confirmation inline
@@ -180,15 +183,15 @@ export default function VehiclesPage() {
       const response = await fetch(`/api/vehicles/${id}/primary`, { method: 'POST' });
       const data = await response.json();
       if (!response.ok) {
-        showToast(data.error?.message || 'Не удалось выбрать основной автомобиль', 'error');
+        showToast(data.error?.message || tr("Не удалось выбрать основной автомобиль"), 'error');
         return;
       }
       setVehicles((current) =>
         current.map((vehicle) => ({ ...vehicle, isPrimary: vehicle.id === id })),
       );
-      showToast('Основной автомобиль обновлён', 'success');
+      showToast(tr("Основной автомобиль обновлён"), 'success');
     } catch {
-      showToast('Сетевая ошибка при выборе автомобиля', 'error');
+      showToast(tr("Сетевая ошибка при выборе автомобиля"), 'error');
     }
   };
 
@@ -197,18 +200,14 @@ export default function VehiclesPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-white">Мой гараж</h1>
-          <p className="mt-1 text-sm text-neutral-400">
-            Управляйте своими транспортными средствами и следите за их пробегом.
-          </p>
+          <h1 className="text-3xl font-extrabold tracking-tight text-white">{tr("Мой гараж")}</h1>
+          <p className="mt-1 text-sm text-neutral-400">{tr("Управляйте своими транспортными средствами и следите за их пробегом.")}</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
           className="flex items-center justify-center gap-2 rounded-lg bg-teal-500 px-4 py-2.5 text-sm font-semibold text-black hover:bg-teal-400 transition-colors shadow-lg shadow-teal-500/10 self-start sm:self-auto"
         >
-          <Plus className="h-4.5 w-4.5" />
-          Добавить автомобиль
-        </button>
+          <Plus className="h-4.5 w-4.5" />{tr("Добавить автомобиль")}</button>
       </div>
 
       {apiError && (
@@ -233,16 +232,12 @@ export default function VehiclesPage() {
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-neutral-800 text-neutral-400 mb-4">
             <Car className="h-6 w-6" />
           </div>
-          <h3 className="text-lg font-semibold text-white">Нет автомобилей в гараже</h3>
-          <p className="mt-1 text-sm text-neutral-400 max-w-sm">
-            Добавьте свой первый автомобиль, чтобы начать планировать его техническое обслуживание.
-          </p>
+          <h3 className="text-lg font-semibold text-white">{tr("Нет автомобилей в гараже")}</h3>
+          <p className="mt-1 text-sm text-neutral-400 max-w-sm">{tr("Добавьте свой первый автомобиль, чтобы начать планировать его техническое обслуживание.")}</p>
           <button
             onClick={() => setIsModalOpen(true)}
             className="mt-6 rounded-lg bg-neutral-800 px-4 py-2 text-sm font-semibold text-white hover:bg-neutral-700 transition-colors"
-          >
-            Добавить сейчас
-          </button>
+          >{tr("Добавить сейчас")}</button>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -262,35 +257,29 @@ export default function VehiclesPage() {
                     </Link>
                     {v.isPrimary && (
                       <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-teal-500/10 px-2 py-1 text-xs font-semibold text-teal-400">
-                        <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-                        Основной
-                      </span>
+                        <Star className="h-3 w-3 fill-current" aria-hidden="true" />{tr("Основной")}</span>
                     )}
                   </div>
                   {archivingId === v.id ? (
                     <div className="flex items-center gap-1">
-                      <span className="text-[10px] text-red-400 font-medium">Удалить?</span>
+                      <span className="text-[10px] text-red-400 font-medium">{tr("Удалить?")}</span>
                       <button
                         onClick={() => handleArchive(v.id, v.displayName)}
-                        aria-label="Подтвердить архивацию"
+                        aria-label={tr("Подтвердить архивацию")}
                         className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-red-500/15 text-red-400 hover:bg-red-500/25 transition-colors"
-                      >
-                        Да
-                      </button>
+                      >{tr("Да")}</button>
                       <button
                         onClick={() => setArchivingId(null)}
-                        aria-label="Отменить"
+                        aria-label={tr("Отменить")}
                         className="rounded px-1.5 py-0.5 text-[10px] font-bold bg-neutral-800 text-neutral-400 hover:bg-neutral-700 transition-colors"
-                      >
-                        Нет
-                      </button>
+                      >{tr("Нет")}</button>
                     </div>
                   ) : (
                     <button
                       onClick={() => handleArchive(v.id, v.displayName)}
-                      aria-label={`Архивировать автомобиль ${v.displayName}`}
+                      aria-label={tr("Архивировать автомобиль {0}", v.displayName)}
                       className="rounded p-1 text-neutral-500 hover:bg-neutral-800 hover:text-red-400 transition-colors"
-                      title="В архив"
+                      title={tr("В архив")}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -320,13 +309,13 @@ export default function VehiclesPage() {
               <div className="mt-6 flex items-center justify-between border-t border-neutral-900 pt-4">
                 <div className="flex items-center gap-2 text-neutral-400">
                   <Calendar className="h-4 w-4 text-neutral-500" />
-                  <span className="text-xs">{v.year} г.в.</span>
+                  <span className="text-xs">{v.year} {tr("г.в.")}</span>
                 </div>
 
                 <div className="flex items-center gap-2">
                   <Gauge className="h-4 w-4 text-teal-500" />
                   <span className="font-mono text-sm font-semibold text-white tracking-tight">
-                    {v.currentMileage.toLocaleString()} {v.mileageUnit}
+                    {v.currentMileage.toLocaleString(formatLocale)} {v.mileageUnit}
                   </span>
                 </div>
               </div>
@@ -336,9 +325,7 @@ export default function VehiclesPage() {
                   onClick={() => void handleSetPrimary(v.id)}
                   className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-neutral-800 px-3 text-sm font-semibold text-neutral-300 transition-colors hover:border-teal-500/40 hover:bg-teal-500/10 hover:text-teal-300"
                 >
-                  <Star className="h-4 w-4" aria-hidden="true" />
-                  Сделать основным
-                </button>
+                  <Star className="h-4 w-4" aria-hidden="true" />{tr("Сделать основным")}</button>
               )}
             </div>
           ))}
@@ -352,7 +339,7 @@ export default function VehiclesPage() {
           <div className="relative flex max-h-[92vh] sm:max-h-[85vh] w-full max-w-xl flex-col rounded-t-2xl sm:rounded-2xl border border-neutral-800 bg-[#121214] text-neutral-100 shadow-2xl animate-in slide-in-from-bottom sm:slide-in-from-bottom-0 sm:zoom-in-95 duration-200">
             {/* Header */}
             <div className="flex items-center justify-between border-b border-neutral-900 px-6 py-4.5">
-              <h2 className="text-lg font-bold text-white">Новый автомобиль</h2>
+              <h2 className="text-lg font-bold text-white">{tr("Новый автомобиль")}</h2>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors"
@@ -365,15 +352,14 @@ export default function VehiclesPage() {
             <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-4">
               {/* Display name */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                  Название в системе <span className="text-teal-400">*</span>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Название в системе")} <span className="text-teal-400">*</span>
                 </label>
                 <input
                   type="text"
                   name="displayName"
                   value={formData.displayName}
                   onChange={handleInputChange}
-                  placeholder="Напр., Мой Camry или Семейный кроссовер"
+                  placeholder={tr("Напр., Мой Camry или Семейный кроссовер")}
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-900/50 px-3.5 py-2 text-sm text-white placeholder-neutral-500 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                 />
                 {errors.displayName && (
@@ -384,8 +370,7 @@ export default function VehiclesPage() {
               {/* Grid 2 Columns for Make & Model */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                    Марка <span className="text-teal-400">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Марка")} <span className="text-teal-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -398,8 +383,7 @@ export default function VehiclesPage() {
                   {errors.make && <p className="mt-1 text-xs text-red-400">{errors.make}</p>}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                    Модель <span className="text-teal-400">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Модель")} <span className="text-teal-400">*</span>
                   </label>
                   <input
                     type="text"
@@ -416,8 +400,7 @@ export default function VehiclesPage() {
               {/* Grid 2 Columns for Year & Mileage */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                    Год выпуска <span className="text-teal-400">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Год выпуска")} <span className="text-teal-400">*</span>
                   </label>
                   <input
                     type="number"
@@ -429,8 +412,7 @@ export default function VehiclesPage() {
                   {errors.year && <p className="mt-1 text-xs text-red-400">{errors.year}</p>}
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                    Текущий пробег <span className="text-teal-400">*</span>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Текущий пробег")} <span className="text-teal-400">*</span>
                   </label>
                   <div className="flex gap-2">
                     <input
@@ -446,8 +428,8 @@ export default function VehiclesPage() {
                       onChange={handleInputChange}
                       className="rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                     >
-                      <option value="km">км</option>
-                      <option value="mi">миль</option>
+                      <option value="km">{tr("км")}</option>
+                      <option value="mi">{tr("миль")}</option>
                     </select>
                   </div>
                   {errors.currentMileage && (
@@ -458,36 +440,30 @@ export default function VehiclesPage() {
 
               {/* Extra details collapse header */}
               <div className="border-t border-neutral-900 pt-4">
-                <h4 className="text-xs font-semibold uppercase tracking-widest text-teal-400 mb-3">
-                  Дополнительные характеристики
-                </h4>
+                <h4 className="text-xs font-semibold uppercase tracking-widest text-teal-400 mb-3">{tr("Дополнительные характеристики")}</h4>
 
                 <div className="space-y-4">
                   {/* VIN & Plate Number */}
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">
-                        Госномер
-                      </label>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">{tr("Госномер")}</label>
                       <input
                         type="text"
                         name="plateNumberEncryptedOrMasked"
                         value={formData.plateNumberEncryptedOrMasked}
                         onChange={handleInputChange}
-                        placeholder="А123БВ777"
+                        placeholder={tr("А123БВ777")}
                         className="w-full rounded-lg border border-neutral-800 bg-neutral-900/50 px-3.5 py-2 text-sm text-white placeholder-neutral-600 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">
-                        VIN код
-                      </label>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">{tr("VIN код")}</label>
                       <input
                         type="text"
                         name="vinEncryptedOrMasked"
                         value={formData.vinEncryptedOrMasked}
                         onChange={handleInputChange}
-                        placeholder="17 знаков"
+                        placeholder={tr("17 знаков")}
                         className="w-full rounded-lg border border-neutral-800 bg-neutral-900/50 px-3.5 py-2 text-sm text-white placeholder-neutral-600 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                       />
                     </div>
@@ -496,41 +472,35 @@ export default function VehiclesPage() {
                   {/* Fuel, Trans, Engine */}
                   <div className="grid gap-4 sm:grid-cols-3">
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">
-                        Топливо
-                      </label>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">{tr("Топливо")}</label>
                       <input
                         type="text"
                         name="fuelType"
                         value={formData.fuelType}
                         onChange={handleInputChange}
-                        placeholder="Бензин / Дизель"
+                        placeholder={tr("Бензин / Дизель")}
                         className="w-full rounded-lg border border-neutral-800 bg-neutral-900/50 px-3.5 py-2 text-sm text-white placeholder-neutral-600 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">
-                        КПП
-                      </label>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">{tr("КПП")}</label>
                       <input
                         type="text"
                         name="transmission"
                         value={formData.transmission}
                         onChange={handleInputChange}
-                        placeholder="Автомат / Механика"
+                        placeholder={tr("Автомат / Механика")}
                         className="w-full rounded-lg border border-neutral-800 bg-neutral-900/50 px-3.5 py-2 text-sm text-white placeholder-neutral-600 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">
-                        Двигатель
-                      </label>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">{tr("Двигатель")}</label>
                       <input
                         type="text"
                         name="engineDescription"
                         value={formData.engineDescription}
                         onChange={handleInputChange}
-                        placeholder="2.5л, 181 л.с."
+                        placeholder={tr("2.5л, 181 л.с.")}
                         className="w-full rounded-lg border border-neutral-800 bg-neutral-900/50 px-3.5 py-2 text-sm text-white placeholder-neutral-600 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                       />
                     </div>
@@ -538,14 +508,12 @@ export default function VehiclesPage() {
 
                   {/* Notes */}
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">
-                      Заметки
-                    </label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-1.5">{tr("Заметки")}</label>
                     <textarea
                       name="notes"
                       value={formData.notes}
                       onChange={handleInputChange}
-                      placeholder="Любая важная информация об авто..."
+                      placeholder={tr("Любая важная информация об авто...")}
                       rows={2.5}
                       className="w-full rounded-lg border border-neutral-800 bg-neutral-900/50 px-3.5 py-2 text-sm text-white placeholder-neutral-600 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                     />
@@ -560,15 +528,13 @@ export default function VehiclesPage() {
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="rounded-lg px-4 py-2 text-sm font-semibold text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors"
-              >
-                Отмена
-              </button>
+              >{tr("Отмена")}</button>
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting}
                 className="rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-black hover:bg-teal-400 transition-colors disabled:opacity-50"
               >
-                {isSubmitting ? 'Сохранение...' : 'Создать'}
+                {isSubmitting ? tr("Сохранение...") : tr("Создать")}
               </button>
             </div>
           </div>

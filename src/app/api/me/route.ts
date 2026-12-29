@@ -9,6 +9,8 @@ function serializeUser(user: {
   email: string | null;
   name: string | null;
   timezone: string;
+  locale: string;
+  defaultCurrency: string;
   defaultReminderTime: string;
   quietHoursStart: string | null;
   quietHoursEnd: string | null;
@@ -20,6 +22,8 @@ function serializeUser(user: {
     email: user.email,
     name: user.name,
     timezone: user.timezone,
+    locale: user.locale,
+    defaultCurrency: user.defaultCurrency,
     defaultReminderTime: user.defaultReminderTime,
     quietHoursStart: user.quietHoursStart,
     quietHoursEnd: user.quietHoursEnd,
@@ -71,6 +75,8 @@ export async function PATCH(request: NextRequest) {
       where: { id: user.id },
       data: {
         timezone: validation.data.timezone,
+        locale: validation.data.locale,
+        defaultCurrency: validation.data.defaultCurrency,
         defaultReminderTime: validation.data.defaultReminderTime,
         quietHoursStart: validation.data.quietHoursStart,
         quietHoursEnd: validation.data.quietHoursEnd,
@@ -84,7 +90,7 @@ export async function PATCH(request: NextRequest) {
         entityType: 'User',
         entityId: user.id,
         action: 'UPDATE_PREFERENCES',
-        afterJson: JSON.stringify(updatedUser),
+        afterJson: JSON.stringify(serializeUser(updatedUser)),
       },
     });
 

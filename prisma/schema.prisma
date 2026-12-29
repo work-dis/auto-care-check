@@ -19,6 +19,7 @@ model User {
   emailVerifiedAt     DateTime?
   timezone            String             @default("UTC")
   locale              String             @default("ru")
+  defaultCurrency     String             @default("RUB")
   defaultReminderTime String             @default("09:00")
   quietHoursStart     String?
   quietHoursEnd       String?

@@ -1,3 +1,6 @@
+'use client';
+
+import { usePreferences } from '@/components/LocaleProvider';
 export type VehicleWorkspaceTab = 'plans' | 'records' | 'observations';
 
 const TABS: Array<{ value: VehicleWorkspaceTab; label: string }> = [
@@ -13,8 +16,9 @@ export function VehicleWorkspaceTabs({
   activeTab: VehicleWorkspaceTab;
   onChange: (tab: VehicleWorkspaceTab) => void;
 }) {
+  const { t: tr } = usePreferences();
   return (
-    <div className="flex overflow-x-auto border-b border-neutral-800" role="tablist" aria-label="Разделы автомобиля">
+    <div className="flex overflow-x-auto border-b border-neutral-800" role="tablist" aria-label={tr("Разделы автомобиля")}>
       {TABS.map((tab) => (
         <button
           key={tab.value}
@@ -28,7 +32,7 @@ export function VehicleWorkspaceTabs({
               : 'border-transparent text-neutral-400 hover:text-white'
           }`}
         >
-          {tab.label}
+          {tr(tab.label)}
         </button>
       ))}
     </div>

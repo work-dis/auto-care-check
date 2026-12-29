@@ -1,5 +1,8 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+import { categoryLabel } from '@/i18n/domain-labels';
+
 import { useState, type FormEvent } from 'react';
 import { useToast } from '@/components/ToastProvider';
 import { maintenancePlanSchema } from '@/lib/validation';
@@ -23,6 +26,7 @@ export function MaintenancePlanDialog({
   onClose,
   onSaved,
 }: MaintenancePlanDialogProps) {
+  const { t: tr, locale } = usePreferences();
   const { showToast } = useToast();
   const [formData, setFormData] = useState({
     categoryId: categories[0]?.id ?? '',
@@ -81,10 +85,10 @@ export function MaintenancePlanDialog({
         jsonRequest('POST', payload)
       );
       await onSaved();
-      showToast('План ТО успешно добавлен', 'success');
+      showToast(tr("План ТО успешно добавлен"), 'success');
       onClose();
     } catch (error) {
-      setErrors(fieldErrorsFromRequest(error, 'Сетевая ошибка при создании плана ТО'));
+      setErrors(fieldErrorsFromRequest(error, tr("Сетевая ошибка при создании плана ТО")));
     } finally {
       setIsSubmitting(false);
     }
@@ -98,7 +102,7 @@ export function MaintenancePlanDialog({
     formData.scheduleMode === 'whichever_comes_first';
 
   return (
-    <WorkspaceDialog title="Новый план обслуживания" onClose={onClose} size="md">
+    <WorkspaceDialog title={tr("Новый план обслуживания")} onClose={onClose} size="md">
       <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto p-6">
         {errors.general && (
           <div role="alert" className="rounded border border-red-500/20 bg-red-500/10 p-3.5 text-xs font-medium text-red-400">
@@ -107,8 +111,7 @@ export function MaintenancePlanDialog({
         )}
 
         <div>
-          <label htmlFor="plan-title" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Название ТО / Работы <span className="text-teal-400">*</span>
+          <label htmlFor="plan-title" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Название ТО / Работы")} <span className="text-teal-400">*</span>
           </label>
           <input
             id="plan-title"
@@ -118,7 +121,7 @@ export function MaintenancePlanDialog({
               setFormData((current) => ({ ...current, title: event.target.value }))
             }
             aria-invalid={Boolean(errors.title)}
-            placeholder="Замена масла в ДВС, замена передних колодок..."
+            placeholder={tr("Замена масла в ДВС, замена передних колодок...")}
             className="w-full rounded-lg border border-neutral-800 bg-neutral-900/50 px-3.5 py-2 text-sm text-white placeholder-neutral-600 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
           />
           {errors.title && <p className="mt-1 text-xs text-red-400">{errors.title}</p>}
@@ -126,8 +129,7 @@ export function MaintenancePlanDialog({
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="plan-category" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              Категория <span className="text-teal-400">*</span>
+            <label htmlFor="plan-category" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Категория")} <span className="text-teal-400">*</span>
             </label>
             <select
               id="plan-category"
@@ -138,19 +140,17 @@ export function MaintenancePlanDialog({
               aria-invalid={Boolean(errors.categoryId)}
               className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
             >
-              {categories.length === 0 && <option value="">Нет категорий</option>}
+              {categories.length === 0 && <option value="">{tr("Нет категорий")}</option>}
               {categories.map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.name}
+                  {categoryLabel(category, locale)}
                 </option>
               ))}
             </select>
             {errors.categoryId && <p className="mt-1 text-xs text-red-400">{errors.categoryId}</p>}
           </div>
           <div>
-            <label htmlFor="plan-kind" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              Тип работы
-            </label>
+            <label htmlFor="plan-kind" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Тип работы")}</label>
             <select
               id="plan-kind"
               value={formData.kind}
@@ -162,19 +162,17 @@ export function MaintenancePlanDialog({
               }
               className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
             >
-              <option value="scheduled_service">Регулярное ТО</option>
-              <option value="inspection">Инспекция / Осмотр</option>
-              <option value="observation">Наблюдение</option>
-              <option value="document">Документы</option>
+              <option value="scheduled_service">{tr("Регулярное ТО")}</option>
+              <option value="inspection">{tr("Инспекция / Осмотр")}</option>
+              <option value="observation">{tr("Наблюдение")}</option>
+              <option value="document">{tr("Документы")}</option>
             </select>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="plan-priority" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              Приоритет
-            </label>
+            <label htmlFor="plan-priority" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Приоритет")}</label>
             <select
               id="plan-priority"
               value={formData.priority}
@@ -186,14 +184,13 @@ export function MaintenancePlanDialog({
               }
               className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
             >
-              <option value="normal">Обычный</option>
-              <option value="high">Высокий</option>
-              <option value="critical">Критический</option>
+              <option value="normal">{tr("Обычный")}</option>
+              <option value="high">{tr("Высокий")}</option>
+              <option value="critical">{tr("Критический")}</option>
             </select>
           </div>
           <div>
-            <label htmlFor="plan-schedule-mode" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-teal-400">
-              Режим расчета срока <span className="text-teal-400">*</span>
+            <label htmlFor="plan-schedule-mode" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-teal-400">{tr("Режим расчета срока")} <span className="text-teal-400">*</span>
             </label>
             <select
               id="plan-schedule-mode"
@@ -207,10 +204,10 @@ export function MaintenancePlanDialog({
               aria-invalid={Boolean(errors.scheduleMode)}
               className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
             >
-              <option value="whichever_comes_first">Что наступит раньше</option>
-              <option value="date_only">Только по дате</option>
-              <option value="mileage_only">Только по пробегу</option>
-              <option value="manual">Ручной ввод срока</option>
+              <option value="whichever_comes_first">{tr("Что наступит раньше")}</option>
+              <option value="date_only">{tr("Только по дате")}</option>
+              <option value="mileage_only">{tr("Только по пробегу")}</option>
+              <option value="manual">{tr("Ручной ввод срока")}</option>
             </select>
             {errors.scheduleMode && <p className="mt-1 text-xs text-red-400">{errors.scheduleMode}</p>}
           </div>
@@ -220,8 +217,7 @@ export function MaintenancePlanDialog({
           {showDateInterval && (
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label htmlFor="plan-interval-days" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                  Интервал (дней) <span className="text-teal-400">*</span>
+                <label htmlFor="plan-interval-days" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Интервал (дней)")} <span className="text-teal-400">*</span>
                 </label>
                 <input
                   id="plan-interval-days"
@@ -239,9 +235,7 @@ export function MaintenancePlanDialog({
                 {errors.intervalDays && <p className="mt-1 text-xs text-red-400">{errors.intervalDays}</p>}
               </div>
               <div>
-                <label htmlFor="plan-soon-days" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                  Порог «Скоро» (дней)
-                </label>
+                <label htmlFor="plan-soon-days" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-500">{tr("Порог «Скоро» (дней)")}</label>
                 <input
                   id="plan-soon-days"
                   type="number"
@@ -262,8 +256,7 @@ export function MaintenancePlanDialog({
           {showMileageInterval && (
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label htmlFor="plan-interval-mileage" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                  Интервал пробега (км) <span className="text-teal-400">*</span>
+                <label htmlFor="plan-interval-mileage" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Интервал пробега (км)")} <span className="text-teal-400">*</span>
                 </label>
                 <input
                   id="plan-interval-mileage"
@@ -281,9 +274,7 @@ export function MaintenancePlanDialog({
                 {errors.intervalMileage && <p className="mt-1 text-xs text-red-400">{errors.intervalMileage}</p>}
               </div>
               <div>
-                <label htmlFor="plan-soon-mileage" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                  Порог «Скоро» (км)
-                </label>
+                <label htmlFor="plan-soon-mileage" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-500">{tr("Порог «Скоро» (км)")}</label>
                 <input
                   id="plan-soon-mileage"
                   type="number"
@@ -304,9 +295,7 @@ export function MaintenancePlanDialog({
           {formData.scheduleMode === 'manual' && (
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label htmlFor="plan-manual-date" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                  Срок по дате
-                </label>
+                <label htmlFor="plan-manual-date" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Срок по дате")}</label>
                 <input
                   id="plan-manual-date"
                   type="date"
@@ -318,9 +307,7 @@ export function MaintenancePlanDialog({
                 />
               </div>
               <div>
-                <label htmlFor="plan-manual-mileage" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                  Срок по пробегу (км)
-                </label>
+                <label htmlFor="plan-manual-mileage" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Срок по пробегу (км)")}</label>
                 <input
                   id="plan-manual-mileage"
                   type="number"
@@ -340,9 +327,7 @@ export function MaintenancePlanDialog({
         </div>
 
         <div>
-          <label htmlFor="plan-description" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            Описание плана
-          </label>
+          <label htmlFor="plan-description" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-500">{tr("Описание плана")}</label>
           <textarea
             id="plan-description"
             value={formData.description}
@@ -350,17 +335,15 @@ export function MaintenancePlanDialog({
               setFormData((current) => ({ ...current, description: event.target.value }))
             }
             rows={2}
-            placeholder="Дополнительные примечания к работе..."
+            placeholder={tr("Дополнительные примечания к работе...")}
             className="w-full rounded-lg border border-neutral-800 bg-neutral-900/50 px-3.5 py-2 text-sm text-white placeholder-neutral-600 focus:border-teal-500 focus:outline-none"
           />
         </div>
 
         <div className="mt-6 flex items-center justify-end gap-3 border-t border-neutral-900 pt-4">
-          <button type="button" onClick={onClose} disabled={isSubmitting} className="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-50">
-            Отмена
-          </button>
+          <button type="button" onClick={onClose} disabled={isSubmitting} className="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-50">{tr("Отмена")}</button>
           <button type="submit" disabled={isSubmitting} className="min-h-11 rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-teal-400 disabled:opacity-50">
-            {isSubmitting ? 'Создание...' : 'Создать план'}
+            {isSubmitting ? tr("Создание...") : tr("Создать план")}
           </button>
         </div>
       </form>

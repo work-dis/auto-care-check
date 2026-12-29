@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json",
+  "schedules": {
+    "autopulse-reminders": {"task":"dueReminders","cron":"*/5 * * * *"}
+  }
+}

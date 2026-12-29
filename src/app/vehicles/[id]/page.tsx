@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import { use, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
@@ -29,26 +31,27 @@ import {
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { useToast } from '@/components/ToastProvider';
 
-function formatRuleText(rule: ReminderRule) {
+function formatRuleText(rule: ReminderRule, formatLocale: string, tr: (source: string, ...args: unknown[]) => string) {
   switch (rule.triggerType) {
     case 'days_before':
-      return `За ${rule.triggerValue} дн.`;
+      return tr('За {0} дн.', rule.triggerValue);
     case 'mileage_before':
-      return `За ${Number(rule.triggerValue).toLocaleString()} км`;
+      return tr('За {0} км', Number(rule.triggerValue).toLocaleString(formatLocale));
     case 'due_date':
-      return 'В день срока';
+      return tr('В день срока');
     case 'due_mileage':
-      return 'При наступлении пробега';
+      return tr('При наступлении пробега');
     case 'overdue_repeat':
-      return `Повтор каждые ${rule.triggerValue} дн.`;
+      return tr('Повтор каждые {0} дн.', rule.triggerValue);
     case 'exact_datetime':
-      return `Точно ${rule.scheduledAt ? new Date(rule.scheduledAt).toLocaleDateString() : ''}`;
+      return tr('Точно {0}', rule.scheduledAt ? new Date(rule.scheduledAt).toLocaleDateString(formatLocale) : '');
     default:
-      return 'Напоминание';
+      return tr('Напоминание');
   }
 }
 
 export default function VehicleDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { t: tr, formatLocale } = usePreferences();
   const { id: vehicleId } = use(params);
   const router = useRouter();
   const pathname = usePathname();
@@ -99,7 +102,7 @@ export default function VehicleDetailPage({ params }: { params: Promise<{ id: st
       await confirmAction.run();
       setConfirmAction(null);
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Не удалось выполнить действие', 'error');
+      showToast(error instanceof Error ? error.message : tr("Не удалось выполнить действие"), 'error');
     } finally {
       setIsConfirming(false);
     }
@@ -107,13 +110,13 @@ export default function VehicleDetailPage({ params }: { params: Promise<{ id: st
 
   const handlePlanArchive = async (planId: string, title: string) => {
     setConfirmAction({
-      title: 'Архивировать план?',
-      description: `План «${title}» исчезнет из активного списка. История выполненных работ сохранится.`,
-      confirmLabel: 'Архивировать',
+      title: tr("Архивировать план?"),
+      description: tr("План «{0}» исчезнет из активного списка. История выполненных работ сохранится.", title),
+      confirmLabel: tr("Архивировать"),
       run: async () => {
         await archiveMaintenancePlan(planId);
         await workspace.refresh();
-        showToast('План перемещён в архив', 'info');
+        showToast(tr("План перемещён в архив"), 'info');
       },
     });
   };
@@ -123,19 +126,19 @@ export default function VehicleDetailPage({ params }: { params: Promise<{ id: st
       await closeObservation(observationId, serviceRecordId);
       await workspace.refresh();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Не удалось закрыть наблюдение', 'error');
+      showToast(error instanceof Error ? error.message : tr("Не удалось закрыть наблюдение"), 'error');
     }
   };
 
   const handleObservationDelete = async (observationId: string) => {
     setConfirmAction({
-      title: 'Удалить наблюдение?',
-      description: 'Наблюдение будет удалено без возможности восстановления.',
-      confirmLabel: 'Удалить',
+      title: tr("Удалить наблюдение?"),
+      description: tr("Наблюдение будет удалено без возможности восстановления."),
+      confirmLabel: tr("Удалить"),
       run: async () => {
         await deleteObservation(observationId);
         await workspace.refresh();
-        showToast('Наблюдение удалено', 'info');
+        showToast(tr("Наблюдение удалено"), 'info');
       },
     });
   };
@@ -149,26 +152,26 @@ export default function VehicleDetailPage({ params }: { params: Promise<{ id: st
       await createReminderRule(planId, triggerType, triggerValue);
       await workspace.refresh();
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Не удалось создать напоминание', 'error');
+      showToast(error instanceof Error ? error.message : tr("Не удалось создать напоминание"), 'error');
     }
   };
 
   const handleDeleteRule = async (ruleId: string) => {
     setConfirmAction({
-      title: 'Удалить напоминание?',
-      description: 'Новые уведомления по этому правилу больше не будут создаваться.',
-      confirmLabel: 'Удалить',
+      title: tr("Удалить напоминание?"),
+      description: tr("Новые уведомления по этому правилу больше не будут создаваться."),
+      confirmLabel: tr("Удалить"),
       run: async () => {
         await deleteReminderRule(ruleId);
         workspace.setReminderRules((current) => current.filter((rule) => rule.id !== ruleId));
-        showToast('Правило напоминания удалено', 'info');
+        showToast(tr("Правило напоминания удалено"), 'info');
       },
     });
   };
 
   if (workspace.isLoading) {
     return (
-      <div className="flex h-96 items-center justify-center" aria-label="Загрузка автомобиля">
+      <div className="flex h-96 items-center justify-center" aria-label={tr("Загрузка автомобиля")}>
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-teal-500 border-t-transparent" />
       </div>
     );
@@ -178,11 +181,10 @@ export default function VehicleDetailPage({ params }: { params: Promise<{ id: st
     return (
       <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-6 text-center text-red-400">
         <AlertTriangle className="mx-auto mb-4 h-12 w-12" aria-hidden="true" />
-        <h3 className="text-lg font-bold">Ошибка</h3>
-        <p className="mt-2 text-sm">{workspace.error || 'Автомобиль не найден'}</p>
+        <h3 className="text-lg font-bold">{tr("Ошибка")}</h3>
+        <p className="mt-2 text-sm">{workspace.error || tr("Автомобиль не найден")}</p>
         <Link href="/vehicles" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-white hover:underline">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Назад в гараж
-        </Link>
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" /> {tr("Назад в гараж")}</Link>
       </div>
     );
   }
@@ -210,7 +212,7 @@ export default function VehicleDetailPage({ params }: { params: Promise<{ id: st
           onArchive={handlePlanArchive}
           onAddRule={handleAddRule}
           onDeleteRule={handleDeleteRule}
-          formatRule={formatRuleText}
+          formatRule={(rule) => formatRuleText(rule, formatLocale, tr)}
         />
       )}
 

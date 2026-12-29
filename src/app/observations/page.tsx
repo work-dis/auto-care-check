@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Eye,
@@ -50,19 +52,20 @@ const PRIORITY_CONFIG: Record<string, { icon: React.ElementType; color: string }
   normal: { icon: Info, color: 'text-teal-400' },
 };
 
-function formatDate(dateStr: string): string {
+function formatDate(dateStr: string, formatLocale: string, tr: (source: string, ...args: unknown[]) => string): string {
   const d = new Date(dateStr);
   const now = new Date();
   const diffMs = now.getTime() - d.getTime();
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffDays < 1) return 'сегодня';
-  if (diffDays === 1) return 'вчера';
-  if (diffDays < 7) return `${diffDays} дн. назад`;
-  return d.toLocaleDateString('ru-RU');
+  if (diffDays < 1) return tr('сегодня');
+  if (diffDays === 1) return tr('вчера');
+  if (diffDays < 7) return tr('{0} дн. назад', diffDays);
+  return d.toLocaleDateString(formatLocale);
 }
 
 export default function ObservationsPage() {
+  const { t: tr, formatLocale } = usePreferences();
   const { showToast } = useToast();
   const [observations, setObservations] = useState<Observation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -97,15 +100,15 @@ export default function ObservationsPage() {
         const data = await res.json();
         setObservations(data.observations);
       } else {
-        setApiError('Не удалось загрузить наблюдения');
+        setApiError(tr("Не удалось загрузить наблюдения"));
       }
     } catch (err) {
       console.error(err);
-      setApiError('Сетевая ошибка');
+      setApiError(tr("Сетевая ошибка"));
     } finally {
       setIsLoading(false);
     }
-  }, [stateFilter]);
+  }, [stateFilter, tr]);
 
   const fetchVehicles = useCallback(async () => {
     try {
@@ -176,17 +179,17 @@ export default function ObservationsPage() {
       });
 
       if (res.ok) {
-        showToast('Наблюдение добавлено', 'success');
+        showToast(tr("Наблюдение добавлено"), 'success');
         setIsCreateOpen(false);
         resetForm();
         await fetchObservations();
       } else {
         const data = await res.json();
-        setCreateErrors({ general: data.error?.message || 'Ошибка' });
+        setCreateErrors({ general: data.error?.message || tr("Ошибка") });
       }
     } catch (err) {
       console.error(err);
-      setCreateErrors({ general: 'Сетевая ошибка' });
+      setCreateErrors({ general: tr("Сетевая ошибка") });
     } finally {
       setIsSubmitting(false);
     }
@@ -204,7 +207,7 @@ export default function ObservationsPage() {
         method: 'POST',
       });
       if (res.ok) {
-        showToast('Наблюдение закрыто', 'success');
+        showToast(tr("Наблюдение закрыто"), 'success');
         await fetchObservations();
       }
     } catch (err) {
@@ -219,11 +222,10 @@ export default function ObservationsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
             <Eye className="h-6 w-6 text-teal-400" />
-            <h1 className="text-xl font-black tracking-tight uppercase">Наблюдения</h1>
+            <h1 className="text-xl font-black tracking-tight uppercase">{tr("Наблюдения")}</h1>
             {Object.keys(activeCounts).length > 0 && (
               <span className="text-xs font-bold bg-teal-500/20 text-teal-400 px-2 py-0.5 rounded-full border border-teal-500/30">
-                {(activeCounts.open || 0) + (activeCounts.watching || 0) + (activeCounts.service_planned || 0)} активных
-              </span>
+                {(activeCounts.open || 0) + (activeCounts.watching || 0) + (activeCounts.service_planned || 0)} {tr("активных")}</span>
             )}
           </div>
           <div className="flex items-center gap-3">
@@ -231,13 +233,11 @@ export default function ObservationsPage() {
               onClick={() => { resetForm(); setIsCreateOpen(true); }}
               className="inline-flex items-center gap-2 rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-black hover:bg-teal-400 transition"
             >
-              <Plus className="h-4 w-4" />
-              Добавить
-            </button>
+              <Plus className="h-4 w-4" />{tr("Добавить")}</button>
             <button
               onClick={fetchObservations}
               className="p-2 rounded-lg border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700 transition cursor-pointer"
-              title="Обновить"
+              title={tr("Обновить")}
             >
               <RefreshCw className="h-4 w-4" />
             </button>
@@ -264,7 +264,7 @@ export default function ObservationsPage() {
                   }`}
                 >
                   {cfg && <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />}
-                  {key === 'all' ? 'Все' : cfg?.label}
+                  {key === 'all' ? tr("Все") : tr(cfg?.label || '')}
                   <span className="ml-0.5 opacity-60">({count})</span>
                 </button>
               );
@@ -275,7 +275,7 @@ export default function ObservationsPage() {
             onChange={(e) => setVehicleFilter(e.target.value)}
             className="rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-sm text-white focus:border-teal-500 focus:outline-none"
           >
-            <option value="all">Все автомобили</option>
+            <option value="all">{tr("Все автомобили")}</option>
             {vehicles.map((v) => (
               <option key={v.id} value={v.id}>{v.displayName}</option>
             ))}
@@ -294,16 +294,14 @@ export default function ObservationsPage() {
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Inbox className="h-16 w-16 text-neutral-700 mb-4" />
             <p className="text-lg font-medium text-neutral-400">
-              {observations.length === 0 ? 'Наблюдений пока нет' : 'Нет по выбранному фильтру'}
+              {observations.length === 0 ? tr("Наблюдений пока нет") : tr("Нет по выбранному фильтру")}
             </p>
             {observations.length === 0 && (
               <button
                 onClick={() => { resetForm(); setIsCreateOpen(true); }}
                 className="mt-4 inline-flex items-center gap-2 rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-black"
               >
-                <Plus className="h-4 w-4" />
-                Добавить наблюдение
-              </button>
+                <Plus className="h-4 w-4" />{tr("Добавить наблюдение")}</button>
             )}
           </div>
         ) : (
@@ -334,10 +332,10 @@ export default function ObservationsPage() {
                           </div>
                           <div className="flex items-center gap-2 shrink-0">
                             <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-full ${scfg.border} ${scfg.color}`}>
-                              {scfg.label}
+                              {tr(scfg.label)}
                             </span>
                             <span className="text-[10px] text-neutral-500 whitespace-nowrap">
-                              {formatDate(obs.createdAt)}
+                              {formatDate(obs.createdAt, formatLocale, tr)}
                             </span>
                           </div>
                         </div>
@@ -352,13 +350,10 @@ export default function ObservationsPage() {
                               onClick={() => handleClose(obs.id)}
                               className="inline-flex items-center gap-1 text-[10px] text-neutral-500 hover:text-teal-400 transition cursor-pointer"
                             >
-                              <CheckCircle2 className="h-3 w-3" />
-                              Закрыть
-                            </button>
+                              <CheckCircle2 className="h-3 w-3" />{tr("Закрыть")}</button>
                           )}
                           {obs.serviceRecord && (
-                            <span className="text-[10px] text-teal-500">
-                              ТО: {obs.serviceRecord.serviceName}
+                            <span className="text-[10px] text-teal-500">{tr("ТО:")} {obs.serviceRecord.serviceName}
                             </span>
                           )}
                         </div>
@@ -378,9 +373,7 @@ export default function ObservationsPage() {
           <div className="w-full max-w-lg mx-4 rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between p-5 border-b border-neutral-800">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Eye className="h-5 w-5 text-teal-400" />
-                Новое наблюдение
-              </h2>
+                <Eye className="h-5 w-5 text-teal-400" />{tr("Новое наблюдение")}</h2>
               <button
                 onClick={() => setIsCreateOpen(false)}
                 className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
@@ -397,14 +390,14 @@ export default function ObservationsPage() {
 
               {/* Vehicle */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Автомобиль *</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Автомобиль *")}</label>
                 <select
                   value={form.vehicleId}
                   onChange={(e) => setForm((p) => ({ ...p, vehicleId: e.target.value }))}
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                   required
                 >
-                  <option value="">Выберите...</option>
+                  <option value="">{tr("Выберите...")}</option>
                   {vehicles.map((v) => (
                     <option key={v.id} value={v.id}>{v.displayName}</option>
                   ))}
@@ -414,13 +407,13 @@ export default function ObservationsPage() {
 
               {/* Title */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Название *</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Название *")}</label>
                 <input
                   type="text"
                   value={form.title}
                   onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
-                  placeholder="Например: Стук в подвеске"
+                  placeholder={tr("Например: Стук в подвеске")}
                   required
                 />
                 {createErrors.title && <p className="mt-1 text-xs text-red-400">{createErrors.title}</p>}
@@ -429,50 +422,48 @@ export default function ObservationsPage() {
               <div className="grid grid-cols-2 gap-4">
                 {/* Priority */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Приоритет</label>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Приоритет")}</label>
                   <select
                     value={form.priority}
                     onChange={(e) => setForm((p) => ({ ...p, priority: e.target.value }))}
                     className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                   >
-                    <option value="normal">Обычный</option>
-                    <option value="high">Высокий</option>
-                    <option value="critical">Критический</option>
+                    <option value="normal">{tr("Обычный")}</option>
+                    <option value="high">{tr("Высокий")}</option>
+                    <option value="critical">{tr("Критический")}</option>
                   </select>
                 </div>
                 {/* State */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Состояние</label>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Состояние")}</label>
                   <select
                     value={form.state}
                     onChange={(e) => setForm((p) => ({ ...p, state: e.target.value }))}
                     className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                   >
-                    <option value="open">Открыто</option>
-                    <option value="watching">Наблюдение</option>
-                    <option value="service_planned">Запланировано ТО</option>
+                    <option value="open">{tr("Открыто")}</option>
+                    <option value="watching">{tr("Наблюдение")}</option>
+                    <option value="service_planned">{tr("Запланировано ТО")}</option>
                   </select>
                 </div>
               </div>
 
               {/* Description */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Описание</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Описание")}</label>
                 <textarea
                   value={form.description}
                   onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none min-h-[80px]"
-                  placeholder="Подробное описание проблемы"
+                  placeholder={tr("Подробное описание проблемы")}
                 />
               </div>
 
               {/* Submit */}
               <div className="flex justify-end gap-3 pt-2 border-t border-neutral-800">
-                <button type="button" onClick={() => setIsCreateOpen(false)} className="rounded-lg border border-neutral-700 px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 transition cursor-pointer">
-                  Отмена
-                </button>
+                <button type="button" onClick={() => setIsCreateOpen(false)} className="rounded-lg border border-neutral-700 px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 transition cursor-pointer">{tr("Отмена")}</button>
                 <button type="submit" disabled={isSubmitting} className="inline-flex items-center gap-2 rounded-lg bg-teal-500 px-5 py-2 text-sm font-semibold text-black hover:bg-teal-400 transition disabled:opacity-55 cursor-pointer">
-                  {isSubmitting ? 'Создание...' : 'Добавить'}
+                  {isSubmitting ? tr("Создание...") : tr("Добавить")}
                 </button>
               </div>
             </form>

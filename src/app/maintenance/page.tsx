@@ -1,5 +1,8 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+import { categoryLabel, statusReasonLabel } from '@/i18n/domain-labels';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -47,17 +50,18 @@ const SCHEDULE_LABELS: Record<string, string> = {
   manual: 'Ручной режим',
 };
 
-function formatDate(dateStr: string | null): string {
+function formatDate(dateStr: string | null, formatLocale: string): string {
   if (!dateStr) return '—';
-  return new Date(dateStr).toLocaleDateString('ru-RU');
+  return new Date(dateStr).toLocaleDateString(formatLocale);
 }
 
-function formatMileage(mileage: number | null): string {
+function formatMileage(mileage: number | null, formatLocale: string): string {
   if (mileage === null || mileage === undefined) return '—';
-  return mileage.toLocaleString('ru-RU') + ' км';
+  return mileage.toLocaleString(formatLocale) + ' km';
 }
 
 export default function MaintenancePage() {
+  const { t: tr, formatLocale, locale } = usePreferences();
   const { showToast } = useToast();
 
   // Vehicle selection
@@ -159,15 +163,15 @@ export default function MaintenancePage() {
         const data = await res.json();
         setPlans(data.plans);
       } else {
-        setApiError('Не удалось загрузить планы обслуживания');
+        setApiError(tr("Не удалось загрузить планы обслуживания"));
       }
     } catch (err) {
       console.error(err);
-      setApiError('Сетевая ошибка при загрузке');
+      setApiError(tr("Сетевая ошибка при загрузке"));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -194,7 +198,7 @@ export default function MaintenancePage() {
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
       const matchTitle = plan.title.toLowerCase().includes(q);
-      const matchCategory = plan.category.name.toLowerCase().includes(q);
+      const matchCategory = categoryLabel(plan.category, locale).toLowerCase().includes(q) || plan.category.name.toLowerCase().includes(q);
       if (!matchTitle && !matchCategory) return false;
     }
     return true;
@@ -240,17 +244,17 @@ export default function MaintenancePage() {
       });
 
       if (res.ok) {
-        showToast('План обслуживания создан', 'success');
+        showToast(tr("План обслуживания создан"), 'success');
         setIsCreateOpen(false);
         resetForm();
         await fetchPlans(selectedVehicleId);
       } else {
         const data = await res.json();
-        setCreateErrors({ general: data.error?.message || 'Ошибка при создании' });
+        setCreateErrors({ general: data.error?.message || tr("Ошибка при создании") });
       }
     } catch (err) {
       console.error(err);
-      setCreateErrors({ general: 'Сетевая ошибка' });
+      setCreateErrors({ general: tr("Сетевая ошибка") });
     } finally {
       setIsSubmitting(false);
     }
@@ -281,7 +285,7 @@ export default function MaintenancePage() {
     try {
       const res = await fetch(`/api/plans/${planId}`, { method: 'DELETE' });
       if (res.ok) {
-        showToast('План архивирован', 'success');
+        showToast(tr("План архивирован"), 'success');
         await fetchPlans(selectedVehicleId);
       }
     } catch (err) {
@@ -294,15 +298,13 @@ export default function MaintenancePage() {
       <div className="min-h-screen bg-neutral-950 p-6 md:p-10 text-white flex items-center justify-center">
         <div className="w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-900/60 p-8 text-center">
           <Wrench className="mx-auto h-12 w-12 text-neutral-600 mb-4" />
-          <h2 className="text-xl font-bold mb-2">Нет автомобилей</h2>
-          <p className="text-sm text-neutral-400 mb-6">Добавьте автомобиль, чтобы управлять планами обслуживания.</p>
+          <h2 className="text-xl font-bold mb-2">{tr("Нет автомобилей")}</h2>
+          <p className="text-sm text-neutral-400 mb-6">{tr("Добавьте автомобиль, чтобы управлять планами обслуживания.")}</p>
           <Link
             href="/vehicles"
             className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-semibold text-black"
           >
-            <Plus className="h-4 w-4" />
-            Добавить автомобиль
-          </Link>
+            <Plus className="h-4 w-4" />{tr("Добавить автомобиль")}</Link>
         </div>
       </div>
     );
@@ -315,7 +317,7 @@ export default function MaintenancePage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
             <Wrench className="h-6 w-6 text-teal-400" />
-            <h1 className="text-xl font-black tracking-tight uppercase">Планы обслуживания</h1>
+            <h1 className="text-xl font-black tracking-tight uppercase">{tr("Планы обслуживания")}</h1>
           </div>
           <div className="flex items-center gap-3">
             <select
@@ -333,9 +335,7 @@ export default function MaintenancePage() {
               onClick={() => { resetForm(); setIsCreateOpen(true); }}
               className="inline-flex items-center gap-2 rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-black hover:bg-teal-400 transition"
             >
-              <Plus className="h-4 w-4" />
-              Создать план
-            </button>
+              <Plus className="h-4 w-4" />{tr("Создать план")}</button>
           </div>
         </div>
       </header>
@@ -360,7 +360,7 @@ export default function MaintenancePage() {
                   }`}
                 >
                   {key !== 'all' && <span className={`h-1.5 w-1.5 rounded-full ${cfg.dot}`} />}
-                  {key === 'all' ? 'Все' : cfg.label}
+                  {key === 'all' ? tr("Все") : tr(cfg.label)}
                   <span className="ml-0.5 opacity-60">({count})</span>
                 </button>
               );
@@ -372,7 +372,7 @@ export default function MaintenancePage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Поиск по названию..."
+            placeholder={tr("Поиск по названию...")}
             className="w-full sm:w-64 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-sm text-white placeholder:text-neutral-500 focus:border-teal-500 focus:outline-none"
           />
         </div>
@@ -393,16 +393,14 @@ export default function MaintenancePage() {
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <HelpCircle className="h-12 w-12 text-neutral-700 mb-4" />
             <p className="text-lg font-medium text-neutral-400">
-              {plans.length === 0 ? 'Планов обслуживания пока нет' : 'Нет планов по выбранному фильтру'}
+              {plans.length === 0 ? tr("Планов обслуживания пока нет") : tr("Нет планов по выбранному фильтру")}
             </p>
             {plans.length === 0 && (
               <button
                 onClick={() => { resetForm(); setIsCreateOpen(true); }}
                 className="mt-4 inline-flex items-center gap-2 rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-black"
               >
-                <Plus className="h-4 w-4" />
-                Создать первый план
-              </button>
+                <Plus className="h-4 w-4" />{tr("Создать первый план")}</button>
             )}
           </div>
         ) : (
@@ -430,23 +428,21 @@ export default function MaintenancePage() {
                           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${
                             plan.priority === 'critical' ? 'bg-red-500/10 text-red-400' : 'bg-orange-500/10 text-orange-400'
                           }`}>
-                            {PRIORITY_LABELS[plan.priority]}
+                            {tr(PRIORITY_LABELS[plan.priority])}
                           </span>
                         )}
                       </div>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-[11px] text-neutral-500">{plan.category.name}</span>
+                        <span className="text-[11px] text-neutral-500">{categoryLabel(plan.category, locale)}</span>
                         <span className="text-[11px] text-neutral-600">·</span>
                         <span className={`text-[11px] font-medium ${cfg.color}`}>
-                          {plan.statusReason || cfg.label}
+                          {plan.statusReason ? statusReasonLabel(plan.statusReason, locale) : tr(cfg.label)}
                         </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {plan.disabledAt && (
-                        <span className="text-[10px] text-neutral-500 border border-neutral-700 rounded px-1.5 py-0.5">
-                          Откл.
-                        </span>
+                        <span className="text-[10px] text-neutral-500 border border-neutral-700 rounded px-1.5 py-0.5">{tr("Откл.")}</span>
                       )}
                       {isExpanded ? (
                         <ChevronUp className="h-4 w-4 text-neutral-500" />
@@ -463,39 +459,31 @@ export default function MaintenancePage() {
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                         <div className="bg-neutral-900/60 rounded-lg p-2.5">
                           <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 uppercase font-semibold mb-1">
-                            <Calendar className="h-3 w-3" />
-                            Режим
-                          </div>
-                          <span className="text-xs font-medium text-white">{SCHEDULE_LABELS[plan.scheduleMode] || plan.scheduleMode}</span>
+                            <Calendar className="h-3 w-3" />{tr("Режим")}</div>
+                          <span className="text-xs font-medium text-white">{tr(SCHEDULE_LABELS[plan.scheduleMode] || plan.scheduleMode)}</span>
                         </div>
                         <div className="bg-neutral-900/60 rounded-lg p-2.5">
                           <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 uppercase font-semibold mb-1">
-                            <Calendar className="h-3 w-3" />
-                            Следующий срок
-                          </div>
+                            <Calendar className="h-3 w-3" />{tr("Следующий срок")}</div>
                           <span className="text-xs font-medium text-white">
-                            {plan.nextDueAt ? formatDate(plan.nextDueAt) : (plan.nextDueMileage ? formatMileage(plan.nextDueMileage) : '—')}
+                            {plan.nextDueAt ? formatDate(plan.nextDueAt, formatLocale) : (plan.nextDueMileage ? formatMileage(plan.nextDueMileage, formatLocale) : '—')}
                           </span>
                         </div>
                         <div className="bg-neutral-900/60 rounded-lg p-2.5">
                           <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 uppercase font-semibold mb-1">
-                            <Gauge className="h-3 w-3" />
-                            Интервал
-                          </div>
+                            <Gauge className="h-3 w-3" />{tr("Интервал")}</div>
                           <span className="text-xs font-medium text-white">
-                            {plan.intervalDays ? `${plan.intervalDays} дн.` : ''}
+                            {plan.intervalDays ? tr("{0} дн.", plan.intervalDays) : ''}
                             {plan.intervalDays && plan.intervalMileage ? ' / ' : ''}
-                            {plan.intervalMileage ? `${plan.intervalMileage.toLocaleString('ru-RU')} км` : '—'}
+                            {plan.intervalMileage ? tr("{0} км", plan.intervalMileage.toLocaleString('ru-RU')) : '—'}
                           </span>
                         </div>
                         <div className="bg-neutral-900/60 rounded-lg p-2.5">
                           <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 uppercase font-semibold mb-1">
-                            <CheckCircle2 className="h-3 w-3" />
-                            Последнее ТО
-                          </div>
+                            <CheckCircle2 className="h-3 w-3" />{tr("Последнее ТО")}</div>
                           <span className="text-xs font-medium text-white">
-                            {plan.lastCompletedAt ? formatDate(plan.lastCompletedAt) : '—'}
-                            {plan.lastCompletedMileage ? ` / ${plan.lastCompletedMileage.toLocaleString('ru-RU')} км` : ''}
+                            {plan.lastCompletedAt ? formatDate(plan.lastCompletedAt, formatLocale) : '—'}
+                            {plan.lastCompletedMileage ? tr(" / {0} км", plan.lastCompletedMileage.toLocaleString('ru-RU')) : ''}
                           </span>
                         </div>
                       </div>
@@ -510,17 +498,13 @@ export default function MaintenancePage() {
                         <Link
                           href={`/vehicles/${selectedVehicleId}?tab=plans`}
                           className="text-xs text-teal-400 hover:text-teal-300 transition"
-                        >
-                          Открыть в карточке авто →
-                        </Link>
+                        >{tr("Открыть в карточке авто →")}</Link>
                         {!plan.disabledAt && (
                           <button
                             onClick={() => handleArchivePlan(plan.id)}
                             className="text-xs text-neutral-500 hover:text-red-400 transition ml-auto flex items-center gap-1"
                           >
-                            <Archive className="h-3 w-3" />
-                            Архивировать
-                          </button>
+                            <Archive className="h-3 w-3" />{tr("Архивировать")}</button>
                         )}
                       </div>
                     </div>
@@ -538,9 +522,7 @@ export default function MaintenancePage() {
           <div className="w-full max-w-2xl mx-4 rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
             <div className="flex items-center justify-between p-5 border-b border-neutral-800">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Wrench className="h-5 w-5 text-teal-400" />
-                Новый план обслуживания
-              </h2>
+                <Wrench className="h-5 w-5 text-teal-400" />{tr("Новый план обслуживания")}</h2>
               <button
                 onClick={() => setIsCreateOpen(false)}
                 className="p-1 rounded-lg hover:bg-neutral-800 text-neutral-400 cursor-pointer"
@@ -560,13 +542,13 @@ export default function MaintenancePage() {
 
               {/* Title */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Название *</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Название *")}</label>
                 <input
                   type="text"
                   value={planForm.title}
                   onChange={(e) => setPlanForm((prev) => ({ ...prev, title: e.target.value }))}
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
-                  placeholder="Например: Замена масла"
+                  placeholder={tr("Например: Замена масла")}
                   required
                 />
                 {createErrors.title && <p className="mt-1 text-xs text-red-400">{createErrors.title}</p>}
@@ -575,14 +557,14 @@ export default function MaintenancePage() {
               <div className="grid grid-cols-2 gap-4">
                 {/* Category */}
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Категория *</label>
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Категория *")}</label>
                   <select
                     value={planForm.categoryId}
                     onChange={(e) => setPlanForm((prev) => ({ ...prev, categoryId: e.target.value }))}
                     className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                     required
                   >
-                    <option value="">Выберите...</option>
+                    <option value="">{tr("Выберите...")}</option>
                     {categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>{cat.name}</option>
                     ))}
@@ -592,7 +574,7 @@ export default function MaintenancePage() {
 
                 {/* Priority */}
                 <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Приоритет</label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Приоритет")}</label>
                   <select
                     value={planForm.priority}
                     onChange={(e) =>
@@ -600,16 +582,16 @@ export default function MaintenancePage() {
                     }
                     className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                   >
-                    <option value="normal">Обычный</option>
-                    <option value="high">Высокий</option>
-                    <option value="critical">Критический</option>
+                    <option value="normal">{tr("Обычный")}</option>
+                    <option value="high">{tr("Высокий")}</option>
+                    <option value="critical">{tr("Критический")}</option>
                   </select>
                 </div>
               </div>
 
               {/* Schedule Mode */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Режим планирования *</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Режим планирования *")}</label>
                 <select
                   value={planForm.scheduleMode}
                   onChange={(e) =>
@@ -620,10 +602,10 @@ export default function MaintenancePage() {
                   }
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                 >
-                  <option value="whichever_comes_first">Что наступит раньше (дата + пробег)</option>
-                  <option value="date_only">Только по дате</option>
-                  <option value="mileage_only">Только по пробегу</option>
-                  <option value="manual">Ручной режим</option>
+                  <option value="whichever_comes_first">{tr("Что наступит раньше (дата + пробег)")}</option>
+                  <option value="date_only">{tr("Только по дате")}</option>
+                  <option value="mileage_only">{tr("Только по пробегу")}</option>
+                  <option value="manual">{tr("Ручной режим")}</option>
                 </select>
               </div>
 
@@ -631,7 +613,7 @@ export default function MaintenancePage() {
               {planForm.scheduleMode !== 'manual' && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Интервал (дни)</label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Интервал (дни)")}</label>
                     <input
                       type="number"
                       value={planForm.intervalDays}
@@ -643,7 +625,7 @@ export default function MaintenancePage() {
                     {createErrors.intervalDays && <p className="mt-1 text-xs text-red-400">{createErrors.intervalDays}</p>}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Интервал (км)</label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Интервал (км)")}</label>
                     <input
                       type="number"
                       value={planForm.intervalMileage}
@@ -661,7 +643,7 @@ export default function MaintenancePage() {
               {planForm.scheduleMode === 'manual' && (
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Ручной срок (дата)</label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Ручной срок (дата)")}</label>
                     <input
                       type="date"
                       value={planForm.manualDueAt}
@@ -670,7 +652,7 @@ export default function MaintenancePage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Ручной срок (км)</label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Ручной срок (км)")}</label>
                     <input
                       type="number"
                       value={planForm.manualDueMileage}
@@ -684,11 +666,11 @@ export default function MaintenancePage() {
 
               {/* Thresholds */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-2">Пороги срабатывания статусов</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-2">{tr("Пороги срабатывания статусов")}</label>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <div>
-                      <label className="text-[11px] text-neutral-500">«Скоро» (дней)</label>
+                      <label className="text-[11px] text-neutral-500">{tr("«Скоро» (дней)")}</label>
                       <input
                         type="number"
                         value={planForm.soonDaysThreshold}
@@ -698,7 +680,7 @@ export default function MaintenancePage() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-neutral-500">«Под присмотром» (дней)</label>
+                      <label className="text-[11px] text-neutral-500">{tr("«Под присмотром» (дней)")}</label>
                       <input
                         type="number"
                         value={planForm.watchDaysThreshold}
@@ -710,7 +692,7 @@ export default function MaintenancePage() {
                   </div>
                   <div className="space-y-2">
                     <div>
-                      <label className="text-[11px] text-neutral-500">«Скоро» (км)</label>
+                      <label className="text-[11px] text-neutral-500">{tr("«Скоро» (км)")}</label>
                       <input
                         type="number"
                         value={planForm.soonMileageThreshold}
@@ -720,7 +702,7 @@ export default function MaintenancePage() {
                       />
                     </div>
                     <div>
-                      <label className="text-[11px] text-neutral-500">«Под присмотром» (км)</label>
+                      <label className="text-[11px] text-neutral-500">{tr("«Под присмотром» (км)")}</label>
                       <input
                         type="number"
                         value={planForm.watchMileageThreshold}
@@ -735,12 +717,12 @@ export default function MaintenancePage() {
 
               {/* Description */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">Описание</label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Описание")}</label>
                 <textarea
                   value={planForm.description}
                   onChange={(e) => setPlanForm((prev) => ({ ...prev, description: e.target.value }))}
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white focus:border-teal-500 focus:outline-none min-h-[80px]"
-                  placeholder="Дополнительные заметки о работе"
+                  placeholder={tr("Дополнительные заметки о работе")}
                 />
               </div>
 
@@ -750,15 +732,13 @@ export default function MaintenancePage() {
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
                   className="rounded-lg border border-neutral-700 px-4 py-2 text-sm text-neutral-300 hover:bg-neutral-800 transition cursor-pointer"
-                >
-                  Отмена
-                </button>
+                >{tr("Отмена")}</button>
                 <button
                   type="submit"
                   disabled={isSubmitting}
                   className="inline-flex items-center gap-2 rounded-lg bg-teal-500 px-5 py-2 text-sm font-semibold text-black hover:bg-teal-400 transition disabled:opacity-55 cursor-pointer"
                 >
-                  {isSubmitting ? 'Создание...' : 'Создать план'}
+                  {isSubmitting ? tr("Создание...") : tr("Создать план")}
                 </button>
               </div>
             </form>

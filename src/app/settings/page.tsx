@@ -2,15 +2,21 @@
 
 import { useState, useEffect } from 'react';
 import { AlertTriangle, KeyRound, LogOut, Settings, ShieldAlert, Trash2, Save } from 'lucide-react';
+import { usePreferences } from '@/components/LocaleProvider';
+import { LOCALES, LOCALE_LABELS, type Locale, isLocale } from '@/i18n/catalog';
+import { SUPPORTED_CURRENCIES, type SupportedCurrency } from '@/domain/money/currencies';
 import { useToast } from '@/components/ToastProvider';
 import PushNotificationButton from '@/components/PushNotificationButton';
 
 export default function SettingsPage() {
   const { showToast } = useToast();
+  const { locale, defaultCurrency, t, formatLocale, setPreferences } = usePreferences();
   const [formData, setFormData] = useState({
     username: '',
     name: '',
     email: '',
+    locale: locale,
+    defaultCurrency: defaultCurrency,
     timezone: 'UTC',
     defaultReminderTime: '09:00',
     quietHoursStart: '',
@@ -38,6 +44,8 @@ export default function SettingsPage() {
               username: data.user.username || '',
               name: data.user.name || '',
               email: data.user.email || '',
+              locale: isLocale(data.user.locale) ? data.user.locale : 'ru',
+              defaultCurrency: SUPPORTED_CURRENCIES.includes(data.user.defaultCurrency) ? data.user.defaultCurrency : 'RUB',
               timezone: data.user.timezone || 'UTC',
               defaultReminderTime: data.user.defaultReminderTime || '09:00',
               quietHoursStart: data.user.quietHoursStart || '',
@@ -61,6 +69,8 @@ export default function SettingsPage() {
     setIsSaving(true);
 
     const payload = {
+      locale: formData.locale,
+      defaultCurrency: formData.defaultCurrency,
       timezone: formData.timezone,
       defaultReminderTime: formData.defaultReminderTime,
       quietHoursStart: formData.quietHoursStart || null,
@@ -75,14 +85,15 @@ export default function SettingsPage() {
       });
 
       if (res.ok) {
-        showToast('Настройки успешно сохранены', 'success');
+        setPreferences({ locale: formData.locale, defaultCurrency: formData.defaultCurrency });
+        showToast(t("Настройки успешно сохранены"), 'success');
       } else {
         const data = await res.json();
-        setErrors(data.error?.fieldErrors || { general: data.error?.message || 'Не удалось обновить настройки' });
+        setErrors(data.error?.fieldErrors || { general: data.error?.message || t("Не удалось обновить настройки") });
       }
     } catch (err) {
       console.error(err);
-      setErrors({ general: 'Сетевая ошибка при сохранении' });
+      setErrors({ general: t("Сетевая ошибка при сохранении") });
     } finally {
       setIsSaving(false);
     }
@@ -106,10 +117,10 @@ export default function SettingsPage() {
         body: JSON.stringify({ name: formData.name, email: formData.email || null }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error?.message || 'Не удалось обновить профиль');
-      showToast('Профиль обновлён', 'success');
+      if (!response.ok) throw new Error(result.error?.message || t("Не удалось обновить профиль"));
+      showToast(t("Профиль обновлён"), 'success');
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Ошибка обновления профиля', 'error');
+      showToast(error instanceof Error ? error.message : t("Ошибка обновления профиля"), 'error');
     } finally {
       setIsSavingProfile(false);
     }
@@ -125,11 +136,11 @@ export default function SettingsPage() {
         body: JSON.stringify({ action: 'password', ...passwords }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error?.message || 'Не удалось сменить пароль');
+      if (!response.ok) throw new Error(result.error?.message || t("Не удалось сменить пароль"));
       setPasswords({ currentPassword: '', newPassword: '' });
-      showToast('Пароль изменён, прежние сеансы завершены', 'success');
+      showToast(t("Пароль изменён, прежние сеансы завершены"), 'success');
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Ошибка смены пароля', 'error');
+      showToast(error instanceof Error ? error.message : t("Ошибка смены пароля"), 'error');
     } finally {
       setIsChangingPassword(false);
     }
@@ -139,7 +150,7 @@ export default function SettingsPage() {
     if (deleteConfirmValue !== formData.username) {
       setErrors((prev) => ({
         ...prev,
-        deleteAccount: 'Введите логин аккаунта точно, чтобы подтвердить удаление.',
+        deleteAccount: t("Введите логин аккаунта точно, чтобы подтвердить удаление."),
       }));
       return;
     }
@@ -160,18 +171,18 @@ export default function SettingsPage() {
         const data = await response.json();
         setErrors((prev) => ({
           ...prev,
-          deleteAccount: data.error?.message || 'Не удалось удалить аккаунт',
+          deleteAccount: data.error?.message || t("Не удалось удалить аккаунт"),
         }));
         return;
       }
 
-      showToast('Аккаунт удалён', 'success');
+      showToast(t("Аккаунт удалён"), 'success');
       window.location.assign('/login');
     } catch (error) {
       console.error(error);
       setErrors((prev) => ({
         ...prev,
-        deleteAccount: 'Сетевая ошибка при удалении аккаунта',
+        deleteAccount: t("Сетевая ошибка при удалении аккаунта"),
       }));
     } finally {
       setIsDeleting(false);
@@ -187,19 +198,23 @@ export default function SettingsPage() {
   }
 
   const timezones = [
-    { value: 'UTC', label: 'UTC (Всемирное время)' },
-    { value: 'Europe/Moscow', label: 'Москва (MSK, UTC+3)' },
-    { value: 'Europe/Minsk', label: 'Минск (UTC+3)' },
-    { value: 'Europe/Kaliningrad', label: 'Калининград (UTC+2)' },
-    { value: 'Europe/Samara', label: 'Самара (SAMT, UTC+4)' },
-    { value: 'Asia/Yekaterinburg', label: 'Екатеринбург (YEKT, UTC+5)' },
-    { value: 'Asia/Omsk', label: 'Омск (OMST, UTC+6)' },
-    { value: 'Asia/Novosibirsk', label: 'Новосибирск (KRAT, UTC+7)' },
-    { value: 'Asia/Irkutsk', label: 'Иркутск (IRKT, UTC+8)' },
-    { value: 'Asia/Yakutsk', label: 'Якутск (YAKT, UTC+9)' },
-    { value: 'Asia/Vladivostok', label: 'Владивосток (VLAT, UTC+10)' },
-    { value: 'Asia/Magadan', label: 'Магадан (SRET, UTC+11)' },
-    { value: 'Asia/Kamchatka', label: 'Камчатка (PETT, UTC+12)' },
+    { value: 'Europe/Warsaw', label: t("Варшава") },
+    { value: 'Europe/Berlin', label: t("Берлин") },
+    { value: 'Europe/London', label: t("Лондон") },
+    { value: 'America/New_York', label: t("Нью-Йорк") },
+    { value: 'UTC', label: t("UTC (Всемирное время)") },
+    { value: 'Europe/Moscow', label: t("Москва (MSK, UTC+3)") },
+    { value: 'Europe/Minsk', label: t("Минск (UTC+3)") },
+    { value: 'Europe/Kaliningrad', label: t("Калининград (UTC+2)") },
+    { value: 'Europe/Samara', label: t("Самара (SAMT, UTC+4)") },
+    { value: 'Asia/Yekaterinburg', label: t("Екатеринбург (YEKT, UTC+5)") },
+    { value: 'Asia/Omsk', label: t("Омск (OMST, UTC+6)") },
+    { value: 'Asia/Novosibirsk', label: t("Новосибирск (KRAT, UTC+7)") },
+    { value: 'Asia/Irkutsk', label: t("Иркутск (IRKT, UTC+8)") },
+    { value: 'Asia/Yakutsk', label: t("Якутск (YAKT, UTC+9)") },
+    { value: 'Asia/Vladivostok', label: t("Владивосток (VLAT, UTC+10)") },
+    { value: 'Asia/Magadan', label: t("Магадан (SRET, UTC+11)") },
+    { value: 'Asia/Kamchatka', label: t("Камчатка (PETT, UTC+12)") },
   ];
 
   return (
@@ -207,10 +222,10 @@ export default function SettingsPage() {
       <div>
         <h1 className="text-3xl font-extrabold text-white flex items-center gap-3">
           <Settings className="h-8 w-8 text-teal-400" />
-          Настройки аккаунта
+          {t("Настройки аккаунта")}
         </h1>
         <p className="mt-2 text-sm text-neutral-400 leading-relaxed">
-          Управляйте профилем, уведомлениями и действиями аккаунта. Опасные действия спрятаны внизу страницы.
+          {t("Управляйте профилем, уведомлениями и действиями аккаунта. Опасные действия спрятаны внизу страницы.")}
         </p>
       </div>
 
@@ -225,16 +240,16 @@ export default function SettingsPage() {
 
         <div className="rounded-xl border border-neutral-850 bg-[#121214] p-6 space-y-4">
           <div>
-            <h2 className="text-sm font-bold text-white">Профиль</h2>
+            <h2 className="text-sm font-bold text-white">{t("Профиль")}</h2>
             <p className="mt-1 text-xs text-neutral-400">
-              Базовая информация текущего аккаунта.
+              {t("Базовая информация текущего аккаунта.")}
             </p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                Имя
+                {t("Имя")}
               </label>
               <input
                 type="text"
@@ -246,7 +261,7 @@ export default function SettingsPage() {
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                Логин
+                {t("Логин")}
               </label>
               <input
                 type="text"
@@ -275,8 +290,31 @@ export default function SettingsPage() {
             className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-neutral-700 px-4 text-sm font-semibold text-neutral-200 hover:border-teal-500/40 hover:text-teal-300 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            {isSavingProfile ? 'Сохраняем…' : 'Сохранить профиль'}
+            {isSavingProfile ? t("Сохраняем…") : t("Сохранить профиль")}
           </button>
+        </div>
+
+        <div className="rounded-xl border border-neutral-850 bg-[#121214] p-6 space-y-4">
+          <h2 className="text-sm font-bold text-white">{t("Язык и валюта")}</h2>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-xs font-semibold text-neutral-400">
+              {t("Язык интерфейса")}
+              <select aria-label={t("Язык интерфейса")} value={formData.locale}
+                onChange={event => { const value = event.currentTarget.value as Locale; setFormData(current => ({...current, locale: value})); }}
+                className="mt-2 min-h-11 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white">
+                {LOCALES.map(value => <option key={value} value={value}>{LOCALE_LABELS[value]}</option>)}
+              </select>
+            </label>
+            <label className="block text-xs font-semibold text-neutral-400">
+              {t("Валюта по умолчанию")}
+              <select aria-label={t("Валюта по умолчанию")} value={formData.defaultCurrency}
+                onChange={event => { const value = event.currentTarget.value as SupportedCurrency; setFormData(current => ({...current, defaultCurrency: value})); }}
+                className="mt-2 min-h-11 w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white">
+                {SUPPORTED_CURRENCIES.map(value => <option key={value} value={value}>{value} — {new Intl.DisplayNames([formatLocale], {type:'currency'}).of(value)}</option>)}
+              </select>
+            </label>
+          </div>
+          <p className="text-xs text-neutral-500">{t("Для новых расходов, заправок и бюджетов. Существующие записи не пересчитываются.")}</p>
         </div>
 
         {/* Panel Container */}
@@ -284,7 +322,7 @@ export default function SettingsPage() {
           {/* Timezone */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-              Часовой пояс
+              {t("Часовой пояс")}
             </label>
             <select
               value={formData.timezone}
@@ -303,7 +341,7 @@ export default function SettingsPage() {
           {/* Default Daily Reminder Time */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-              Стандартное время ежедневной проверки (ЧЧ:ММ)
+              {t("Стандартное время ежедневной проверки (ЧЧ:ММ)")}
             </label>
             <input
               type="time"
@@ -313,7 +351,7 @@ export default function SettingsPage() {
               required
             />
             <p className="mt-1 text-[10px] text-neutral-500">
-              Время, в которое воркер будет планировать отправку ежедневных напоминаний.
+              {t("Время, в которое воркер будет планировать отправку ежедневных напоминаний.")}
             </p>
             {errors.defaultReminderTime && <p className="mt-1 text-xs text-red-400">{errors.defaultReminderTime}</p>}
           </div>
@@ -321,16 +359,16 @@ export default function SettingsPage() {
           {/* Quiet Hours */}
           <div className="border-t border-neutral-900 pt-5 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-white">Режим «Не беспокоить» (тихие часы)</h3>
+              <h3 className="text-sm font-bold text-white">{t("Режим «Не беспокоить» (тихие часы)")}</h3>
               <p className="mt-1 text-xs text-neutral-400">
-                Уведомления, сгенерированные в этот промежуток времени, будут отложены до окончания тихих часов.
+                {t("Уведомления, сгенерированные в этот промежуток времени, будут отложены до окончания тихих часов.")}
               </p>
             </div>
 
             <div className="grid gap-4 grid-cols-2">
               <div>
                 <label className="block text-[10px] uppercase font-semibold text-neutral-500 mb-1.5">
-                  Начало тихих часов
+                  {t("Начало тихих часов")}
                 </label>
                 <input
                   type="time"
@@ -343,7 +381,7 @@ export default function SettingsPage() {
 
               <div>
                 <label className="block text-[10px] uppercase font-semibold text-neutral-500 mb-1.5">
-                  Конец тихих часов
+                  {t("Конец тихих часов")}
                 </label>
                 <input
                   type="time"
@@ -359,9 +397,9 @@ export default function SettingsPage() {
           {/* Push Notifications */}
           <div className="border-t border-neutral-900 pt-5 space-y-4">
             <div>
-              <h3 className="text-sm font-bold text-white">Push-уведомления</h3>
+              <h3 className="text-sm font-bold text-white">{t("Push-уведомления")}</h3>
               <p className="mt-1 text-xs text-neutral-400">
-                Получайте уведомления о приближающемся ТО в браузере, даже когда вкладка закрыта.
+                {t("Получайте уведомления о приближающемся ТО в браузере, даже когда вкладка закрыта.")}
               </p>
             </div>
             <PushNotificationButton />
@@ -376,7 +414,7 @@ export default function SettingsPage() {
             className="flex items-center gap-2 rounded-lg bg-teal-500 px-5 py-2.5 text-sm font-semibold text-black hover:bg-teal-400 transition-colors disabled:opacity-55 cursor-pointer"
           >
             <Save className="h-4.5 w-4.5" />
-            {isSaving ? 'Сохранение...' : 'Сохранить настройки'}
+            {isSaving ? t("Сохранение...") : t("Сохранить настройки")}
           </button>
         </div>
       </form>
@@ -385,15 +423,15 @@ export default function SettingsPage() {
         <div>
           <h2 className="flex items-center gap-2 text-sm font-bold text-white">
             <KeyRound className="h-4 w-4 text-teal-400" />
-            Смена пароля
+            {t("Смена пароля")}
           </h2>
           <p className="mt-1 text-xs text-neutral-400">
-            После смены пароля все ранее выданные сеансы будут отозваны.
+            {t("После смены пароля все ранее выданные сеансы будут отозваны.")}
           </p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase text-neutral-400">Текущий пароль</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase text-neutral-400">{t("Текущий пароль")}</label>
             <input
               type="password"
               required
@@ -403,7 +441,7 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase text-neutral-400">Новый пароль</label>
+            <label className="mb-1.5 block text-xs font-semibold uppercase text-neutral-400">{t("Новый пароль")}</label>
             <input
               type="password"
               required
@@ -415,15 +453,15 @@ export default function SettingsPage() {
           </div>
         </div>
         <button type="submit" disabled={isChangingPassword} className="min-h-11 rounded-lg bg-teal-500 px-5 text-sm font-bold text-black hover:bg-teal-400 disabled:opacity-50">
-          {isChangingPassword ? 'Меняем…' : 'Изменить пароль'}
+          {isChangingPassword ? t("Меняем…") : t("Изменить пароль")}
         </button>
       </form>
 
       <div className="rounded-xl border border-neutral-850 bg-[#121214] p-6 space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-white">Сеанс</h2>
+          <h2 className="text-sm font-bold text-white">{t("Сеанс")}</h2>
           <p className="mt-1 text-xs text-neutral-400">
-            Выход из аккаунта перенесён сюда и больше не показывается в общей навигации.
+            {t("Выход из аккаунта перенесён сюда и больше не показывается в общей навигации.")}
           </p>
         </div>
 
@@ -434,7 +472,7 @@ export default function SettingsPage() {
           className="inline-flex items-center gap-2 rounded-lg border border-neutral-800 px-4 py-2.5 text-sm font-semibold text-neutral-200 transition-colors hover:border-neutral-700 hover:text-white disabled:opacity-60 cursor-pointer"
         >
           <LogOut className="h-4 w-4" />
-          {isLoggingOut ? 'Выход...' : 'Выйти из аккаунта'}
+          {isLoggingOut ? t("Выход...") : t("Выйти из аккаунта")}
         </button>
       </div>
 
@@ -442,16 +480,16 @@ export default function SettingsPage() {
         <div className="flex items-start gap-3">
           <AlertTriangle className="h-5 w-5 shrink-0 text-red-400 mt-0.5" />
           <div>
-            <h2 className="text-sm font-bold text-red-300">Опасная зона</h2>
+            <h2 className="text-sm font-bold text-red-300">{t("Опасная зона")}</h2>
             <p className="mt-1 text-xs text-red-200/80">
-              Удаление аккаунта необратимо. Будут удалены автомобили, планы ТО, записи обслуживания, observations и уведомления.
+              {t("Удаление аккаунта необратимо. Будут удалены автомобили, планы ТО, записи обслуживания, observations и уведомления.")}
             </p>
           </div>
         </div>
 
         <div>
           <label className="block text-xs font-semibold uppercase tracking-wider text-red-200/80 mb-1.5">
-            Для подтверждения введите логин аккаунта
+            {t("Для подтверждения введите логин аккаунта")}
           </label>
           <input
             type="text"
@@ -473,7 +511,7 @@ export default function SettingsPage() {
             className="inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-400 disabled:opacity-60 cursor-pointer"
           >
             <Trash2 className="h-4 w-4" />
-            {isDeleting ? 'Удаление...' : 'Удалить аккаунт'}
+            {isDeleting ? t("Удаление...") : t("Удалить аккаунт")}
           </button>
         </div>
       </div>

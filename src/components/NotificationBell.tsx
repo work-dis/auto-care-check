@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { Bell, Check } from 'lucide-react';
 
@@ -15,6 +17,7 @@ interface Notification {
 }
 
 export default function NotificationBell() {
+  const { t: tr, formatLocale } = usePreferences();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -92,7 +95,7 @@ export default function NotificationBell() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="relative rounded-lg p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors duration-200"
-        aria-label="Уведомления"
+        aria-label={tr("Уведомления")}
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
@@ -106,14 +109,12 @@ export default function NotificationBell() {
         <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-xl border border-neutral-850 bg-[#121214]/95 backdrop-blur-md text-white shadow-2xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-3 duration-200">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-neutral-850 px-4 py-3 bg-[#0e0e10]/60">
-            <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">Уведомления</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-neutral-400">{tr("Уведомления")}</span>
             {unreadCount > 0 && (
               <button
                 onClick={handleMarkAllRead}
                 className="text-[11px] font-semibold text-teal-400 hover:text-teal-300 transition-colors"
-              >
-                Отметить все прочитанными
-              </button>
+              >{tr("Отметить все прочитанными")}</button>
             )}
           </div>
 
@@ -122,7 +123,7 @@ export default function NotificationBell() {
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-10 px-4 text-center">
                 <Bell className="h-8 w-8 text-neutral-600 mb-2.5" />
-                <p className="text-xs text-neutral-400">Нет новых уведомлений</p>
+                <p className="text-xs text-neutral-400">{tr("Нет новых уведомлений")}</p>
               </div>
             ) : (
               notifications.map((notif) => {
@@ -144,7 +145,7 @@ export default function NotificationBell() {
                     <div className="flex-1 space-y-1">
                       <div className="flex items-center gap-1.5">
                         <span className={`inline-block rounded px-1.5 py-0.5 text-[9px] font-semibold uppercase border ${severityColor}`}>
-                          {notif.severity === 'critical' ? 'Срочно' : notif.severity === 'warning' ? 'Внимание' : 'Инфо'}
+                          {notif.severity === 'critical' ? tr("Срочно") : notif.severity === 'warning' ? tr("Внимание") : tr("Инфо")}
                         </span>
                         {isUnread && (
                           <span className="h-1.5 w-1.5 rounded-full bg-teal-400"></span>
@@ -153,7 +154,7 @@ export default function NotificationBell() {
                       <h4 className={`text-xs font-bold text-white leading-snug`}>{notif.title}</h4>
                       <p className="text-[11px] text-neutral-400 leading-normal">{notif.body}</p>
                       <p className="text-[9px] text-neutral-500">
-                        {new Date(notif.createdAt).toLocaleDateString('ru-RU')} в {new Date(notif.createdAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}
+                        {new Date(notif.createdAt).toLocaleDateString(formatLocale)} {tr("в")} {new Date(notif.createdAt).toLocaleTimeString(formatLocale, { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
 
@@ -161,7 +162,7 @@ export default function NotificationBell() {
                       <button
                         onClick={(e) => handleMarkAsRead(notif.id, e)}
                         className="rounded-md border border-neutral-850 p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors"
-                        title="Прочитано"
+                        title={tr("Прочитано")}
                       >
                         <Check className="h-3.5 w-3.5" />
                       </button>
@@ -174,9 +175,7 @@ export default function NotificationBell() {
 
           {/* View history footer */}
           <div className="border-t border-neutral-900 bg-[#0e0e10]/60 p-2 text-center">
-            <span className="text-[10px] text-neutral-500">
-              Показываются последние 20 уведомлений
-            </span>
+            <span className="text-[10px] text-neutral-500">{tr("Показываются последние 20 уведомлений")}</span>
           </div>
         </div>
       )}

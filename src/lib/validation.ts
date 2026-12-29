@@ -123,7 +123,7 @@ export const serviceRecordSchema = z.object({
   laborCost: z.number().min(0, 'Стоимость работ не может быть отрицательной').default(0),
   partsCost: z.number().min(0, 'Стоимость запчастей не может быть отрицательной').default(0),
   currency: z.enum(SUPPORTED_CURRENCIES, {
-    message: 'Выберите валюту: USD, BYN, RUB или EUR',
+    message: 'Выберите поддерживаемую валюту',
   }).default('RUB'),
   notes: z.string().nullable().optional(),
   planIds: z.array(z.string()).default([]),
@@ -161,6 +161,7 @@ export const registerSchema = z.object({
   username: z.string().min(3, 'Логин должен быть не менее 3 символов').max(32, 'Логин не более 32 символов').regex(/^[a-zA-Z0-9_]+$/, 'Только латиница, цифры и _'),
   password: z.string().min(10, 'Пароль должен быть не менее 10 символов'),
   name: z.string().min(1, 'Укажите ваше имя'),
+  locale: z.enum(['ru', 'pl', 'en', 'de']).default('ru'),
   timezone: z.string().refine((timezone) => {
     try {
       new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format();
@@ -193,6 +194,8 @@ export const telegramAuthSchema = z.object({
 
 // 8. User Preferences Validation Schema
 export const userPreferencesSchema = z.object({
+  locale: z.enum(['ru', 'pl', 'en', 'de']).optional(),
+  defaultCurrency: z.enum(SUPPORTED_CURRENCIES).optional(),
   timezone: z.string().min(1, 'Укажите часовой пояс').refine((timezone) => {
     try {
       new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format();

@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import { RefreshCw, UserCircle2, WifiOff } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -27,6 +29,7 @@ function getInitials(user: SessionUser) {
 }
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
+  const { t: tr, setPreferences } = usePreferences();
   const pathname = usePathname();
   const router = useRouter();
   const isAuthRoute = AUTH_ROUTES.has(pathname);
@@ -63,14 +66,15 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       }
 
       const data = await response.json();
+      setPreferences({ locale: data.user.locale, defaultCurrency: data.user.defaultCurrency });
       setUser(data.user);
     } catch (error) {
       console.error('Failed to load app shell user:', error);
-      setShellError('Не удалось связаться с сервером. Проверьте подключение и попробуйте снова.');
+      setShellError("Не удалось связаться с сервером. Проверьте подключение и попробуйте снова.");
     } finally {
       setIsLoading(false);
     }
-  }, [isAuthRoute, redirectTarget, router]);
+  }, [isAuthRoute, redirectTarget, router, setPreferences]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -93,16 +97,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex min-h-dvh items-center justify-center bg-[#0a0a0c] p-6 text-neutral-100">
         <div className="w-full max-w-md rounded-2xl border border-neutral-800 bg-[#121214] p-6 text-center">
           <WifiOff className="mx-auto h-10 w-10 text-amber-400" aria-hidden="true" />
-          <h1 className="mt-4 text-lg font-bold">Рабочее пространство недоступно</h1>
-          <p className="mt-2 text-sm leading-relaxed text-neutral-400">{shellError}</p>
+          <h1 className="mt-4 text-lg font-bold">{tr("Рабочее пространство недоступно")}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-neutral-400">{tr(shellError)}</p>
           <button
             type="button"
             onClick={() => void loadUser()}
             className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-teal-500 px-5 text-sm font-bold text-black hover:bg-teal-400"
           >
-            <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Повторить
-          </button>
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />{tr("Повторить")}</button>
         </div>
       </div>
     );
@@ -112,9 +114,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0a0a0c] text-neutral-100">
         <div className="flex items-center gap-3 rounded-xl border border-neutral-800 bg-[#121214] px-5 py-4 text-sm text-neutral-400">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-neutral-700 border-t-teal-500" />
-          Загружаем рабочее пространство...
-        </div>
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-neutral-700 border-t-teal-500" />{tr("Загружаем рабочее пространство...")}</div>
       </div>
     );
   }
@@ -126,9 +126,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar user={user} />
       <div className="flex-1 flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pl-64 md:pb-0">
         <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-neutral-900 bg-[#0c0c0e]/60 px-4 backdrop-blur-md md:px-8">
-          <span className="text-sm font-bold tracking-tight text-neutral-400">
-            Бортовой компьютер
-          </span>
+          <span className="text-sm font-bold tracking-tight text-neutral-400">{tr("Бортовой компьютер")}</span>
           <div className="flex items-center gap-3">
             <NotificationBell />
             <div className="hidden items-center gap-3 rounded-full border border-neutral-800 bg-neutral-950/80 px-3 py-1.5 md:flex">

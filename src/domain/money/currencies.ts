@@ -1,4 +1,4 @@
-export const SUPPORTED_CURRENCIES = ['USD', 'BYN', 'RUB', 'EUR'] as const;
+export const SUPPORTED_CURRENCIES = ['USD', 'BYN', 'RUB', 'EUR', 'PLN', 'GBP', 'CHF'] as const;
 
 export type SupportedCurrency = (typeof SUPPORTED_CURRENCIES)[number];
 
@@ -7,6 +7,9 @@ export const CURRENCY_LABELS: Record<SupportedCurrency, string> = {
   BYN: 'BYN — белорусский рубль',
   RUB: 'RUB — российский рубль',
   EUR: 'EUR — евро',
+  PLN: 'PLN — польский злотый',
+  GBP: 'GBP — британский фунт',
+  CHF: 'CHF — швейцарский франк',
 };
 
 export function formatMoney(

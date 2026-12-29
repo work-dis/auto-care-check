@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { serviceRecordSchema } from '@/lib/validation';
+import { serviceRecordSchema, userPreferencesSchema } from '@/lib/validation';
 import { calculateScheduledTime } from '@/server/notifications/generation.service';
 import { decryptSensitiveValue, encryptSensitiveValue } from '@/lib/sensitiveData';
 
 describe('Money and notification scheduling', () => {
-  it.each(['USD', 'BYN', 'RUB', 'EUR'])('accepts supported currency %s', (currency) => {
+  it.each(['USD', 'BYN', 'RUB', 'EUR', 'PLN', 'GBP', 'CHF'])('accepts supported currency %s', (currency) => {
     expect(
       serviceRecordSchema.safeParse({
         performedAt: '2026-07-25',
@@ -17,6 +17,15 @@ describe('Money and notification scheduling', () => {
         observationIds: [],
       }).success,
     ).toBe(true);
+  });
+
+  it('accepts independent locale and default currency, rejecting invalid preferences', () => {
+    const base = { timezone: 'Europe/Warsaw', defaultReminderTime: '09:00' };
+    for (const locale of ['ru', 'pl', 'en', 'de']) {
+      expect(userPreferencesSchema.safeParse({ ...base, locale, defaultCurrency: 'PLN' }).success).toBe(true);
+    }
+    expect(userPreferencesSchema.safeParse({ ...base, locale: 'xx' }).success).toBe(false);
+    expect(userPreferencesSchema.safeParse({ ...base, defaultCurrency: 'BTC' }).success).toBe(false);
   });
 
   it('rejects unsupported currencies', () => {

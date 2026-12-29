@@ -1,9 +1,12 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import { useState, useEffect } from 'react';
 import { Bell, BellOff, Loader2 } from 'lucide-react';
 
 export default function PushNotificationButton() {
+  const { t: tr } = usePreferences();
   const [permission, setPermission] = useState<NotificationPermission>(() => {
     if (typeof window === 'undefined' || !('Notification' in window)) return 'denied';
     return Notification.permission;
@@ -110,7 +113,7 @@ export default function PushNotificationButton() {
     return (
       <div className="flex items-center gap-2 text-xs text-neutral-500">
         <BellOff className="h-4 w-4" />
-        <span>Push-уведомления отключены в браузере</span>
+        <span>{tr("Push-уведомления отключены в браузере")}</span>
       </div>
     );
   }
@@ -121,14 +124,12 @@ export default function PushNotificationButton() {
       <div className="flex items-center gap-3">
         <div className="flex items-center gap-2 text-xs text-teal-400">
           <Bell className="h-4 w-4" />
-          <span>Уведомления включены</span>
+          <span>{tr("Уведомления включены")}</span>
         </div>
         <button
           onClick={handleUnsubscribe}
           className="text-xs text-neutral-500 hover:text-neutral-300 transition"
-        >
-          Отключить
-        </button>
+        >{tr("Отключить")}</button>
       </div>
     );
   }
@@ -146,7 +147,7 @@ export default function PushNotificationButton() {
         ) : (
           <Bell className="h-3.5 w-3.5" />
         )}
-        {isSubscribing ? 'Подключение...' : 'Подключить уведомления'}
+        {isSubscribing ? tr("Подключение...") : tr("Подключить уведомления")}
       </button>
     );
   }
@@ -163,7 +164,7 @@ export default function PushNotificationButton() {
       ) : (
         <Bell className="h-3.5 w-3.5" />
       )}
-      {isSubscribing ? 'Подключение...' : 'Включить уведомления'}
+      {isSubscribing ? tr("Подключение...") : tr("Включить уведомления")}
     </button>
   );
 }

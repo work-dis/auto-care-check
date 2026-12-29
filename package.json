@@ -10,7 +10,7 @@
     "docs:lint": "markdownlint-cli2 README.md 'docs/**/*.md' 'autopulse_car_service_specs/*.md' '.agents/*.md'",
     "typecheck": "tsc --noEmit",
     "test": "npm run test:unit && npm run test:integration",
-    "test:unit": "vitest run src/__tests__/status-engine.test.ts src/__tests__/validation.test.ts src/__tests__/telegram-login-widget.test.ts src/__tests__/odometer-rules.test.ts src/__tests__/proxy.test.ts src/__tests__/vehicle-workspace-client.test.ts src/__tests__/money-and-scheduling.test.ts",
+    "test:unit": "vitest run src/__tests__/status-engine.test.ts src/__tests__/validation.test.ts src/__tests__/telegram-login-widget.test.ts src/__tests__/odometer-rules.test.ts src/__tests__/proxy.test.ts src/__tests__/vehicle-workspace-client.test.ts src/__tests__/money-and-scheduling.test.ts src/__tests__/i18n-catalog.test.ts src/__tests__/telegram-reminders.test.ts",
     "test:integration": "node scripts/run-integration-tests.mjs",
     "test:e2e": "playwright test",
     "test:prepare": "node scripts/prepare-test-db.mjs",

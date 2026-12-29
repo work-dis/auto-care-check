@@ -1,3 +1,5 @@
+import type { SupportedCurrency } from '@/domain/money/currencies';
+
 export interface VehicleSummary {
   id: string;
   displayName: string;
@@ -42,7 +44,7 @@ export interface DashboardData {
   } | null;
   expenses: {
     byCurrency: Array<{
-      currency: 'USD' | 'BYN' | 'RUB' | 'EUR';
+      currency: SupportedCurrency;
       last30Days: number;
       yearToDate: number;
     }>;

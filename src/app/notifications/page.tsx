@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import Link from 'next/link';
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -30,6 +32,7 @@ type TabMode = 'active' | 'history';
 type ReadFilter = 'all' | 'unread' | 'read';
 
 export default function NotificationsPage() {
+  const { t: tr, formatLocale } = usePreferences();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +55,7 @@ export default function NotificationsPage() {
         params.set('limit', '50');
 
         const res = await fetch(`/api/notifications?${params}`);
-        if (!res.ok) throw new Error('Не удалось загрузить уведомления');
+        if (!res.ok) throw new Error(tr("Не удалось загрузить уведомления"));
 
         const data = await res.json();
         if (append) {
@@ -62,13 +65,13 @@ export default function NotificationsPage() {
         }
         setNextCursor(data.nextCursor);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Ошибка загрузки');
+        setError(err instanceof Error ? err.message : tr("Ошибка загрузки"));
       } finally {
         setIsLoading(false);
         setIsLoadingMore(false);
       }
     },
-    [tab, readFilter]
+    [tab, readFilter, tr]
   );
 
   useEffect(() => {
@@ -121,7 +124,7 @@ export default function NotificationsPage() {
           border: 'border-red-500/15',
           label: 'bg-red-500/10 text-red-400 border-red-500/20',
           text: 'text-red-400',
-          labelText: 'Срочно',
+          labelText: tr("Срочно"),
         };
       case 'warning':
         return {
@@ -130,7 +133,7 @@ export default function NotificationsPage() {
           border: 'border-amber-500/15',
           label: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
           text: 'text-amber-400',
-          labelText: 'Внимание',
+          labelText: tr("Внимание"),
         };
       default:
         return {
@@ -139,7 +142,7 @@ export default function NotificationsPage() {
           border: 'border-teal-500/15',
           label: 'bg-teal-500/10 text-teal-400 border-teal-500/20',
           text: 'text-teal-400',
-          labelText: 'Инфо',
+          labelText: tr("Инфо"),
         };
     }
   };
@@ -157,9 +160,7 @@ export default function NotificationsPage() {
               AutoPulse Live
             </div>
             <h1 className="text-xl md:text-2xl font-black tracking-tight text-neutral-50 uppercase flex items-center gap-3">
-              <Bell className="h-7 w-7 text-teal-400" />
-              Центр уведомлений
-              {unreadCount > 0 && (
+              <Bell className="h-7 w-7 text-teal-400" />{tr("Центр уведомлений")}{unreadCount > 0 && (
                 <span className="inline-flex items-center justify-center h-6 px-2 rounded-full bg-red-500 text-[11px] font-bold text-white">
                   {unreadCount}
                 </span>
@@ -171,7 +172,7 @@ export default function NotificationsPage() {
             <button
               onClick={() => fetchNotifications()}
               className="rounded-lg border border-neutral-800 p-2 text-neutral-400 hover:bg-neutral-800 hover:text-white transition-colors"
-              title="Обновить"
+              title={tr("Обновить")}
             >
               <RefreshCw className="h-4 w-4" />
             </button>
@@ -181,7 +182,7 @@ export default function NotificationsPage() {
                 className="flex items-center gap-1.5 rounded-lg border border-neutral-800 px-3 py-2 text-xs font-semibold text-teal-400 hover:bg-neutral-800 hover:text-teal-300 transition-colors"
               >
                 <CheckCheck className="h-4 w-4" />
-                <span className="hidden sm:inline">Всё прочитано</span>
+                <span className="hidden sm:inline">{tr("Всё прочитано")}</span>
               </button>
             )}
           </div>
@@ -200,9 +201,7 @@ export default function NotificationsPage() {
                   ? 'bg-teal-500/10 text-teal-400 shadow-sm'
                   : 'text-neutral-400 hover:text-neutral-200'
               }`}
-            >
-              Активные
-            </button>
+            >{tr("Активные")}</button>
             <button
               onClick={() => setTab('history')}
               className={`px-4 py-2 text-xs font-bold rounded-lg transition-all ${
@@ -210,9 +209,7 @@ export default function NotificationsPage() {
                   ? 'bg-teal-500/10 text-teal-400 shadow-sm'
                   : 'text-neutral-400 hover:text-neutral-200'
               }`}
-            >
-              Архив
-            </button>
+            >{tr("Архив")}</button>
           </div>
 
           {/* Read filter dropdown */}
@@ -223,10 +220,10 @@ export default function NotificationsPage() {
             >
               <Filter className="h-3.5 w-3.5" />
               {readFilter === 'all'
-                ? 'Все'
+                ? tr("Все")
                 : readFilter === 'unread'
-                  ? 'Непрочитанные'
-                  : 'Прочитанные'}
+                  ? tr("Непрочитанные")
+                  : tr("Прочитанные")}
               <ChevronDown className="h-3 w-3" />
             </button>
 
@@ -245,7 +242,7 @@ export default function NotificationsPage() {
                         : 'text-neutral-400 hover:bg-neutral-800 hover:text-white'
                     }`}
                   >
-                    {f === 'all' ? 'Все' : f === 'unread' ? 'Непрочитанные' : 'Прочитанные'}
+                    {f === 'all' ? tr("Все") : f === 'unread' ? tr("Непрочитанные") : tr("Прочитанные")}
                   </button>
                 ))}
               </div>
@@ -254,7 +251,7 @@ export default function NotificationsPage() {
 
           {notifications.length > 0 && (
             <span className="text-[11px] text-neutral-500 ml-auto">
-              {tab === 'history' ? 'История' : 'Активных'}: {notifications.length}
+              {tab === 'history' ? tr("История") : tr("Активных")}: {notifications.length}
               {nextCursor ? '+' : ''}
             </span>
           )}
@@ -272,7 +269,7 @@ export default function NotificationsPage() {
           <div className="flex items-center justify-center py-20">
             <div className="flex flex-col items-center gap-3">
               <RefreshCw className="h-8 w-8 animate-spin text-teal-400" />
-              <p className="text-sm text-neutral-500">Загрузка уведомлений...</p>
+              <p className="text-sm text-neutral-500">{tr("Загрузка уведомлений...")}</p>
             </div>
           </div>
         ) : notifications.length === 0 ? (
@@ -287,21 +284,19 @@ export default function NotificationsPage() {
             </div>
             <h2 className="text-lg font-bold text-neutral-300 mb-2">
               {tab === 'history'
-                ? 'История уведомлений пуста'
-                : 'Нет активных уведомлений'}
+                ? tr("История уведомлений пуста")
+                : tr("Нет активных уведомлений")}
             </h2>
             <p className="text-sm text-neutral-500 max-w-md">
               {tab === 'history'
-                ? 'Все уведомления будут отображаться здесь после того, как их срок истечёт или они будут отмечены.'
-                : 'Когда появятся срочные задачи или приблизится срок ТО, вы увидите их здесь.'}
+                ? tr("Все уведомления будут отображаться здесь после того, как их срок истечёт или они будут отмечены.")
+                : tr("Когда появятся срочные задачи или приблизится срок ТО, вы увидите их здесь.")}
             </p>
             {tab === 'active' && (
               <Link
                 href="/dashboard"
                 className="mt-6 inline-flex items-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-xs font-bold text-neutral-950 hover:bg-teal-400 transition-colors"
-              >
-                Вернуться на дашборд
-              </Link>
+              >{tr("Вернуться на дашборд")}</Link>
             )}
           </div>
         ) : (
@@ -344,14 +339,10 @@ export default function NotificationsPage() {
                           <span className={`h-1.5 w-1.5 rounded-full ${s.dot}`}></span>
                         )}
                         {notif.status === 'stale' && (
-                          <span className="inline-block rounded px-2 py-0.5 text-[10px] font-semibold bg-neutral-800 text-neutral-400 border border-neutral-700">
-                            Устарело
-                          </span>
+                          <span className="inline-block rounded px-2 py-0.5 text-[10px] font-semibold bg-neutral-800 text-neutral-400 border border-neutral-700">{tr("Устарело")}</span>
                         )}
                         {notif.status === 'cancelled' && (
-                          <span className="inline-block rounded px-2 py-0.5 text-[10px] font-semibold bg-neutral-800 text-neutral-400 border border-neutral-700">
-                            Отменено
-                          </span>
+                          <span className="inline-block rounded px-2 py-0.5 text-[10px] font-semibold bg-neutral-800 text-neutral-400 border border-neutral-700">{tr("Отменено")}</span>
                         )}
                       </div>
 
@@ -367,14 +358,14 @@ export default function NotificationsPage() {
 
                       <div className="flex items-center gap-3 text-[10px] text-neutral-500 pt-1">
                         <span>
-                          {new Date(notif.createdAt).toLocaleDateString('ru-RU', {
+                          {new Date(notif.createdAt).toLocaleDateString(formatLocale, {
                             day: 'numeric',
                             month: 'long',
                             year: 'numeric',
                           })}
                         </span>
                         <span>
-                          {new Date(notif.createdAt).toLocaleTimeString('ru-RU', {
+                          {new Date(notif.createdAt).toLocaleTimeString(formatLocale, {
                             hour: '2-digit',
                             minute: '2-digit',
                           })}
@@ -383,9 +374,7 @@ export default function NotificationsPage() {
                           <Link
                             href={`/vehicles/${notif.vehicleId}?tab=plans`}
                             className="text-teal-500 hover:text-teal-400 underline underline-offset-2"
-                          >
-                            К плану
-                          </Link>
+                          >{tr("К плану")}</Link>
                         )}
                       </div>
                     </div>
@@ -395,7 +384,7 @@ export default function NotificationsPage() {
                       <button
                         onClick={() => handleMarkRead(notif.id)}
                         className="shrink-0 rounded-lg border border-neutral-800 p-1.5 text-neutral-500 hover:bg-neutral-800 hover:text-white opacity-0 group-hover:opacity-100 transition-all duration-200 focus:opacity-100"
-                        title="Отметить прочитанным"
+                        title={tr("Отметить прочитанным")}
                       >
                         <Check className="h-4 w-4" />
                       </button>
@@ -415,14 +404,10 @@ export default function NotificationsPage() {
                 >
                   {isLoadingMore ? (
                     <>
-                      <RefreshCw className="h-4 w-4 animate-spin" />
-                      Загрузка...
-                    </>
+                      <RefreshCw className="h-4 w-4 animate-spin" />{tr("Загрузка...")}</>
                   ) : (
                     <>
-                      <ChevronDown className="h-4 w-4" />
-                      Загрузить ещё
-                    </>
+                      <ChevronDown className="h-4 w-4" />{tr("Загрузить ещё")}</>
                   )}
                 </button>
               </div>

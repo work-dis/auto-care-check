@@ -1,5 +1,8 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+import { categoryLabel, statusReasonLabel } from '@/i18n/domain-labels';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -21,6 +24,7 @@ import type { DashboardData, VehicleSummary } from '@/features/dashboard/types';
 import { formatMoney } from '@/domain/money/currencies';
 
 export default function DashboardPage() {
+  const { t: tr, formatLocale, locale } = usePreferences();
   const [vehicles, setVehicles] = useState<VehicleSummary[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
@@ -51,15 +55,15 @@ export default function DashboardPage() {
           setIsLoading(false);
         }
       } else {
-        setApiError('Не удалось загрузить автомобили');
+        setApiError(tr("Не удалось загрузить автомобили"));
         setIsLoading(false);
       }
     } catch (err) {
       console.error(err);
-      setApiError('Сетевая ошибка при загрузке автомобилей');
+      setApiError(tr("Сетевая ошибка при загрузке автомобилей"));
       setIsLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   // Fetch dashboard data for selected vehicle
   const fetchDashboardData = useCallback(async (vId: string) => {
@@ -73,16 +77,16 @@ export default function DashboardPage() {
         setDashboard(data.dashboard);
         setOdoMileage(data.dashboard.vehicle.currentMileage);
       } else {
-        setApiError('Не удалось загрузить данные приборной панели');
+        setApiError(tr("Не удалось загрузить данные приборной панели"));
       }
     } catch (err) {
       console.error(err);
-      setApiError('Сетевая ошибка при загрузке данных приборной панели');
+      setApiError(tr("Сетевая ошибка при загрузке данных приборной панели"));
     } finally {
       setIsDataLoading(false);
       setIsLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -125,7 +129,7 @@ export default function DashboardPage() {
     if (Number(odoMileage) < dashboard.vehicle.currentMileage) {
       if (odoSource !== 'correction' || !odoComment.trim()) {
         setOdoErrors({
-          mileage: 'Уменьшение пробега допускается только как "Корректировка" с обязательным указанием причины в комментарии.',
+          mileage: tr("Уменьшение пробега допускается только как \"Корректировка\" с обязательным указанием причины в комментарии."),
         });
         setIsSubmittingOdo(false);
         return;
@@ -147,11 +151,11 @@ export default function DashboardPage() {
         await fetchDashboardData(dashboard.vehicle.id);
       } else {
         const errorData = await res.json();
-        setOdoErrors({ general: errorData.error?.message || 'Не удалось обновить пробег' });
+        setOdoErrors({ general: errorData.error?.message || tr("Не удалось обновить пробег") });
       }
     } catch (err) {
       console.error(err);
-      setOdoErrors({ general: 'Сетевая ошибка при обновлении пробега' });
+      setOdoErrors({ general: tr("Сетевая ошибка при обновлении пробега") });
     } finally {
       setIsSubmittingOdo(false);
     }
@@ -171,11 +175,11 @@ export default function DashboardPage() {
   const getPriorityLabel = (priority: string) => {
     switch (priority) {
       case 'critical':
-        return 'Критический';
+        return tr("Критический");
       case 'high':
-        return 'Высокий';
+        return tr("Высокий");
       default:
-        return 'Обычный';
+        return tr("Обычный");
     }
   };
 
@@ -186,7 +190,7 @@ export default function DashboardPage() {
       <div className="flex min-h-screen items-center justify-center bg-neutral-950 text-white">
         <div className="flex flex-col items-center gap-3">
           <RefreshCw className="h-10 w-10 animate-spin text-teal-400" />
-          <p className="text-sm font-medium text-neutral-400">Считывание показателей панели...</p>
+          <p className="text-sm font-medium text-neutral-400">{tr("Считывание показателей панели...")}</p>
         </div>
       </div>
     );
@@ -200,17 +204,13 @@ export default function DashboardPage() {
           <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-neutral-800/80 border border-neutral-700">
             <Gauge className="h-8 w-8 text-teal-400 animate-pulse" />
           </div>
-          <h2 className="mb-3 text-xl font-bold tracking-tight">Ваш гараж пуст</h2>
-          <p className="mb-8 text-sm leading-relaxed text-neutral-400">
-            Для запуска приборной панели AutoPulse необходимо добавить хотя бы один автомобиль в гараж.
-          </p>
+          <h2 className="mb-3 text-xl font-bold tracking-tight">{tr("Ваш гараж пуст")}</h2>
+          <p className="mb-8 text-sm leading-relaxed text-neutral-400">{tr("Для запуска приборной панели AutoPulse необходимо добавить хотя бы один автомобиль в гараж.")}</p>
           <Link
             href="/vehicles"
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-teal-500 px-4 py-3 text-sm font-semibold text-neutral-950 transition hover:bg-teal-400 hover:scale-[1.02] active:scale-[0.98]"
           >
-            <Plus className="h-5 w-5" />
-            Добавить первый автомобиль
-          </Link>
+            <Plus className="h-5 w-5" />{tr("Добавить первый автомобиль")}</Link>
         </div>
       </div>
     );
@@ -225,9 +225,7 @@ export default function DashboardPage() {
             <span className="h-2 w-2 rounded-full bg-teal-500 animate-ping"></span>
             AutoPulse Live
           </div>
-          <h1 className="text-xl md:text-2xl font-black tracking-tight text-neutral-50 uppercase">
-            Приборная панель
-          </h1>
+          <h1 className="text-xl md:text-2xl font-black tracking-tight text-neutral-50 uppercase">{tr("Приборная панель")}</h1>
         </div>
 
         {/* Vehicle Selection dropdown */}
@@ -239,7 +237,7 @@ export default function DashboardPage() {
           >
             {vehicles.map((v) => (
               <option key={v.id} value={v.id}>
-                {v.displayName} {v.isPrimary ? '(Основной)' : ''}
+                {v.displayName} {v.isPrimary ? tr("(Основной)") : ''}
               </option>
             ))}
           </select>
@@ -247,7 +245,7 @@ export default function DashboardPage() {
           <Link
             href={`/vehicles/${selectedVehicleId}`}
             className="flex items-center justify-center p-2 rounded-xl bg-neutral-900 border border-neutral-800 text-neutral-300 hover:text-white hover:border-neutral-700 transition"
-            title="Перейти к управлению"
+            title={tr("Перейти к управлению")}
           >
             <ArrowRight className="h-5 w-5" />
           </Link>
@@ -285,7 +283,7 @@ export default function DashboardPage() {
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-2">
                     <Gauge className="h-5 w-5 text-teal-400" />
-                    <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Текущий пробег</span>
+                    <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Текущий пробег")}</span>
                   </div>
                   <button
                     onClick={() => {
@@ -293,37 +291,29 @@ export default function DashboardPage() {
                       setOdoOpen(true);
                     }}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-teal-500/10 border border-teal-500/20 px-3 py-1.5 text-xs font-bold text-teal-400 transition hover:bg-teal-500 hover:text-neutral-950"
-                  >
-                    Обновить
-                  </button>
+                  >{tr("Обновить")}</button>
                 </div>
 
                 <div className="flex items-baseline gap-1 my-4">
                   <span className="font-mono text-5xl md:text-6xl font-black tracking-widest text-white tabular-nums drop-shadow-[0_4px_12px_rgba(20,184,166,0.15)]">
-                    {dashboard.vehicle.currentMileage.toLocaleString('ru-RU')}
+                    {dashboard.vehicle.currentMileage.toLocaleString(formatLocale)}
                   </span>
                   <span className="font-mono text-sm font-semibold uppercase text-teal-500">
                     {dashboard.vehicle.mileageUnit}
                   </span>
                 </div>
 
-                <div className="text-xs text-neutral-500 mt-2 border-t border-neutral-800/60 pt-3">
-                  Для изменения истории одометра перейдите в детальную карточку машины.
-                </div>
+                <div className="text-xs text-neutral-500 mt-2 border-t border-neutral-800/60 pt-3">{tr("Для изменения истории одометра перейдите в детальную карточку машины.")}</div>
               </div>
 
               {/* Readiness Score Card */}
               <div className="rounded-2xl border border-neutral-800/80 bg-neutral-900/60 p-6 flex flex-col items-center justify-between backdrop-blur-md relative overflow-hidden group">
-                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-2 self-start w-full text-center">
-                  Готовность по обслуживанию
-                </div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-2 self-start w-full text-center">{tr("Готовность по обслуживанию")}</div>
 
                 {dashboard.activePlansCount < 3 ? (
                   <div className="flex-1 flex flex-col items-center justify-center text-center p-4">
                     <HelpCircle className="h-10 w-10 text-neutral-600 mb-2.5" />
-                    <p className="text-sm font-medium text-neutral-400">
-                      Заполните еще {3 - dashboard.activePlansCount} пункта, чтобы видеть сводку
-                    </p>
+                    <p className="text-sm font-medium text-neutral-400">{tr("Заполните еще")} {3 - dashboard.activePlansCount} {tr("пункта, чтобы видеть сводку")}</p>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center gap-4">
@@ -346,7 +336,7 @@ export default function DashboardPage() {
                       </svg>
                       <div className="absolute flex flex-col items-center justify-center">
                         <span className="font-mono text-3xl font-black text-white">{dashboard.readinessScore}%</span>
-                        <span className="text-[10px] uppercase font-bold text-neutral-500">Готов</span>
+                        <span className="text-[10px] uppercase font-bold text-neutral-500">{tr("Готов")}</span>
                       </div>
                     </div>
                     {/* Status legend */}
@@ -354,25 +344,25 @@ export default function DashboardPage() {
                       {dashboard.plansSummary.overdue > 0 && (
                         <div className="flex items-center gap-1.5 bg-red-500/10 border border-red-500/15 rounded-lg px-2 py-1">
                           <span className="h-1.5 w-1.5 rounded-full bg-red-500 shrink-0" />
-                          <span className="text-red-400">{dashboard.plansSummary.overdue} просроч.</span>
+                          <span className="text-red-400">{dashboard.plansSummary.overdue} {tr("просроч.")}</span>
                         </div>
                       )}
                       {dashboard.plansSummary.soon > 0 && (
                         <div className="flex items-center gap-1.5 bg-orange-500/10 border border-orange-500/15 rounded-lg px-2 py-1">
                           <span className="h-1.5 w-1.5 rounded-full bg-orange-500 shrink-0" />
-                          <span className="text-orange-400">{dashboard.plansSummary.soon} скоро</span>
+                          <span className="text-orange-400">{dashboard.plansSummary.soon} {tr("скоро")}</span>
                         </div>
                       )}
                       {dashboard.plansSummary.watch > 0 && (
                         <div className="flex items-center gap-1.5 bg-yellow-500/10 border border-yellow-500/15 rounded-lg px-2 py-1">
                           <span className="h-1.5 w-1.5 rounded-full bg-yellow-500 shrink-0" />
-                          <span className="text-yellow-400">{dashboard.plansSummary.watch} наблюд.</span>
+                          <span className="text-yellow-400">{dashboard.plansSummary.watch} {tr("наблюд.")}</span>
                         </div>
                       )}
                       {dashboard.plansSummary.normal > 0 && (
                         <div className="flex items-center gap-1.5 bg-teal-500/10 border border-teal-500/15 rounded-lg px-2 py-1">
                           <span className="h-1.5 w-1.5 rounded-full bg-teal-500 shrink-0" />
-                          <span className="text-teal-400">{dashboard.plansSummary.normal} в норме</span>
+                          <span className="text-teal-400">{dashboard.plansSummary.normal} {tr("в норме")}</span>
                         </div>
                       )}
                     </div>
@@ -380,9 +370,7 @@ export default function DashboardPage() {
                 )}
 
                 {/* Disclaimer */}
-                <div className="w-full text-[10px] text-neutral-500 leading-normal text-center mt-3 border-t border-neutral-800/60 pt-3 italic">
-                  * Индекс рассчитывается по плану ТО и не является технической диагностикой.
-                </div>
+                <div className="w-full text-[10px] text-neutral-500 leading-normal text-center mt-3 border-t border-neutral-800/60 pt-3 italic">{tr("* Индекс рассчитывается по плану ТО и не является технической диагностикой.")}</div>
               </div>
             </div>
 
@@ -391,14 +379,13 @@ export default function DashboardPage() {
               {/* Urgent Panel */}
               <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-6 flex flex-col h-[500px]">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-red-400 mb-4 flex items-center gap-2 border-b border-neutral-800/80 pb-3">
-                  <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse"></span>
-                  Сделать сейчас ({dashboard.urgentItems.length})
+                  <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse"></span>{tr("Сделать сейчас (")}{dashboard.urgentItems.length})
                 </h3>
                 <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
                   {dashboard.urgentItems.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-neutral-500">
                       <Gauge className="h-10 w-10 text-neutral-800 mb-2" />
-                      <p className="text-xs">Срочных задач нет</p>
+                      <p className="text-xs">{tr("Срочных задач нет")}</p>
                     </div>
                   ) : (
                     dashboard.urgentItems.map((item) => (
@@ -409,9 +396,9 @@ export default function DashboardPage() {
                             {getPriorityLabel(item.priority)}
                           </span>
                         </div>
-                        <p className="text-xs font-semibold text-red-400">{item.statusReason}</p>
+                        <p className="text-xs font-semibold text-red-400">{statusReasonLabel(item.statusReason, locale)}</p>
                         <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 pt-1.5 border-t border-neutral-900">
-                          <span className="bg-neutral-800 text-neutral-400 px-2 py-0.5 rounded">{item.category.name}</span>
+                          <span className="bg-neutral-800 text-neutral-400 px-2 py-0.5 rounded">{categoryLabel(item.category, locale)}</span>
                         </div>
                       </div>
                     ))
@@ -422,14 +409,13 @@ export default function DashboardPage() {
               {/* Upcoming Panel */}
               <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-6 flex flex-col h-[500px]">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-orange-400 mb-4 flex items-center gap-2 border-b border-neutral-800/80 pb-3">
-                  <span className="h-2 w-2 rounded-full bg-orange-500"></span>
-                  Скоро понадобится ({dashboard.upcomingItems.length})
+                  <span className="h-2 w-2 rounded-full bg-orange-500"></span>{tr("Скоро понадобится (")}{dashboard.upcomingItems.length})
                 </h3>
                 <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
                   {dashboard.upcomingItems.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-neutral-500">
                       <Gauge className="h-10 w-10 text-neutral-800 mb-2" />
-                      <p className="text-xs">Задач на подходе нет</p>
+                      <p className="text-xs">{tr("Задач на подходе нет")}</p>
                     </div>
                   ) : (
                     dashboard.upcomingItems.map((item) => (
@@ -440,9 +426,9 @@ export default function DashboardPage() {
                             {getPriorityLabel(item.priority)}
                           </span>
                         </div>
-                        <p className="text-xs font-semibold text-orange-400">{item.statusReason}</p>
+                        <p className="text-xs font-semibold text-orange-400">{statusReasonLabel(item.statusReason, locale)}</p>
                         <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 pt-1.5 border-t border-neutral-900">
-                          <span className="bg-neutral-800 text-neutral-400 px-2 py-0.5 rounded">{item.category.name}</span>
+                          <span className="bg-neutral-800 text-neutral-400 px-2 py-0.5 rounded">{categoryLabel(item.category, locale)}</span>
                         </div>
                       </div>
                     ))
@@ -453,14 +439,13 @@ export default function DashboardPage() {
               {/* Watch Panel */}
               <div className="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-6 flex flex-col h-[500px]">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-yellow-400 mb-4 flex items-center gap-2 border-b border-neutral-800/80 pb-3">
-                  <span className="h-2 w-2 rounded-full bg-yellow-500"></span>
-                  Под присмотром ({dashboard.watchItems.length})
+                  <span className="h-2 w-2 rounded-full bg-yellow-500"></span>{tr("Под присмотром (")}{dashboard.watchItems.length})
                 </h3>
                 <div className="flex-1 overflow-y-auto space-y-3.5 pr-1">
                   {dashboard.watchItems.length === 0 ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-neutral-500">
                       <Gauge className="h-10 w-10 text-neutral-800 mb-2" />
-                      <p className="text-xs">Задач под наблюдением нет</p>
+                      <p className="text-xs">{tr("Задач под наблюдением нет")}</p>
                     </div>
                   ) : (
                     dashboard.watchItems.map((item) => (
@@ -471,9 +456,9 @@ export default function DashboardPage() {
                             {getPriorityLabel(item.priority)}
                           </span>
                         </div>
-                        <p className="text-xs font-semibold text-yellow-400">{item.statusReason}</p>
+                        <p className="text-xs font-semibold text-yellow-400">{statusReasonLabel(item.statusReason, locale)}</p>
                         <div className="flex items-center gap-1.5 text-[10px] text-neutral-500 pt-1.5 border-t border-neutral-900">
-                          <span className="bg-neutral-800 text-neutral-400 px-2 py-0.5 rounded">{item.category.name}</span>
+                          <span className="bg-neutral-800 text-neutral-400 px-2 py-0.5 rounded">{categoryLabel(item.category, locale)}</span>
                         </div>
                       </div>
                     ))
@@ -488,20 +473,16 @@ export default function DashboardPage() {
               <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6 flex flex-col justify-between backdrop-blur-md">
                 <div>
                   <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-400 mb-5 flex items-center gap-2">
-                    <TrendingUp className="h-4.5 w-4.5 text-teal-400" />
-                    Расходы на содержание
-                  </h3>
+                    <TrendingUp className="h-4.5 w-4.5 text-teal-400" />{tr("Расходы на содержание")}</h3>
 
                   {dashboard.expenses.byCurrency.length === 0 ? (
-                    <p className="rounded-xl border border-neutral-800/40 bg-neutral-950/50 p-4 text-sm text-neutral-500">
-                      Подтверждённых расходов пока нет.
-                    </p>
+                    <p className="rounded-xl border border-neutral-800/40 bg-neutral-950/50 p-4 text-sm text-neutral-500">{tr("Подтверждённых расходов пока нет.")}</p>
                   ) : (
                     <div className="space-y-2">
                       <div className="grid grid-cols-[3rem_1fr_1fr] gap-2 px-3 text-xs font-semibold text-neutral-500">
-                        <span>Валюта</span>
-                        <span>30 дней</span>
-                        <span>С начала года</span>
+                        <span>{tr("Валюта")}</span>
+                        <span>{tr("30 дней")}</span>
+                        <span>{tr("С начала года")}</span>
                       </div>
                       {dashboard.expenses.byCurrency.map((expense) => (
                         <div
@@ -510,10 +491,10 @@ export default function DashboardPage() {
                         >
                           <span className="text-xs font-black text-teal-400">{expense.currency}</span>
                           <span className="text-sm font-bold text-white">
-                            {formatCost(expense.last30Days, expense.currency)}
+                            {formatCost(expense.last30Days, expense.currency, formatLocale)}
                           </span>
                           <span className="text-sm font-bold text-white">
-                            {formatCost(expense.yearToDate, expense.currency)}
+                            {formatCost(expense.yearToDate, expense.currency, formatLocale)}
                           </span>
                         </div>
                       ))}
@@ -521,41 +502,37 @@ export default function DashboardPage() {
                   )}
                 </div>
 
-                <div className="mt-5 text-[10px] text-neutral-500 italic">
-                  Сводка рассчитывается по подтвержденным записям истории обслуживания.
-                </div>
+                <div className="mt-5 text-[10px] text-neutral-500 italic">{tr("Сводка рассчитывается по подтвержденным записям истории обслуживания.")}</div>
               </div>
 
               {/* Open Observations widget */}
               <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6 flex flex-col justify-between backdrop-blur-md">
                 <div>
                   <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-400 mb-5 flex items-center gap-2">
-                    <Eye className="h-4.5 w-4.5 text-amber-400" />
-                    Открытые наблюдения
-                  </h3>
+                    <Eye className="h-4.5 w-4.5 text-amber-400" />{tr("Открытые наблюдения")}</h3>
 
                   {dashboard.openObservations.total === 0 ? (
                     <div className="flex flex-col items-center justify-center py-6 text-center">
                       <CheckCircle2 className="h-10 w-10 text-teal-800 mb-2" />
-                      <p className="text-xs text-neutral-500">Активных симптомов нет</p>
+                      <p className="text-xs text-neutral-500">{tr("Активных симптомов нет")}</p>
                     </div>
                   ) : (
                     <div className="space-y-3">
                       {dashboard.openObservations.critical > 0 && (
                         <div className="flex items-center justify-between bg-red-500/10 border border-red-500/15 rounded-xl px-4 py-3">
-                          <span className="text-sm font-semibold text-red-300">Критических</span>
+                          <span className="text-sm font-semibold text-red-300">{tr("Критических")}</span>
                           <span className="font-mono text-xl font-black text-red-400">{dashboard.openObservations.critical}</span>
                         </div>
                       )}
                       {dashboard.openObservations.high > 0 && (
                         <div className="flex items-center justify-between bg-orange-500/10 border border-orange-500/15 rounded-xl px-4 py-3">
-                          <span className="text-sm font-semibold text-orange-300">Высокий приоритет</span>
+                          <span className="text-sm font-semibold text-orange-300">{tr("Высокий приоритет")}</span>
                           <span className="font-mono text-xl font-black text-orange-400">{dashboard.openObservations.high}</span>
                         </div>
                       )}
                       {dashboard.openObservations.normal > 0 && (
                         <div className="flex items-center justify-between bg-neutral-800/80 border border-neutral-700 rounded-xl px-4 py-3">
-                          <span className="text-sm font-semibold text-neutral-300">Обычных</span>
+                          <span className="text-sm font-semibold text-neutral-300">{tr("Обычных")}</span>
                           <span className="font-mono text-xl font-black text-neutral-400">{dashboard.openObservations.normal}</span>
                         </div>
                       )}
@@ -567,9 +544,7 @@ export default function DashboardPage() {
                   <Link
                     href={`/vehicles/${selectedVehicleId}?tab=observations`}
                     className="text-xs font-bold text-amber-400 hover:text-amber-300 inline-flex items-center gap-1 transition"
-                  >
-                    Все наблюдения
-                    <ArrowRight className="h-3 w-3" />
+                  >{tr("Все наблюдения")}<ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
               </div>
@@ -578,27 +553,25 @@ export default function DashboardPage() {
               <div className="rounded-2xl border border-neutral-800 bg-neutral-900/60 p-6 flex flex-col justify-between backdrop-blur-md">
                 <div>
                   <h3 className="text-sm font-bold uppercase tracking-wider text-neutral-400 mb-5 flex items-center gap-2">
-                    <FileClock className="h-4.5 w-4.5 text-teal-400" />
-                    Последняя выполненная работа
-                  </h3>
+                    <FileClock className="h-4.5 w-4.5 text-teal-400" />{tr("Последняя выполненная работа")}</h3>
 
                   {dashboard.lastServiceRecord ? (
                     <div className="space-y-3">
                       <div className="flex justify-between items-start">
                         <span className="text-sm font-bold text-white">{dashboard.lastServiceRecord.serviceName}</span>
                         <span className="text-xs font-bold text-teal-400">
-                          {formatCost(Number(dashboard.lastServiceRecord.totalCost), dashboard.lastServiceRecord.currency)}
+                          {formatCost(Number(dashboard.lastServiceRecord.totalCost), dashboard.lastServiceRecord.currency, formatLocale)}
                         </span>
                       </div>
 
                       <div className="flex gap-4 text-xs text-neutral-400">
                         <div className="flex items-center gap-1">
                           <Calendar className="h-3.5 w-3.5 text-neutral-600" />
-                          <span>{new Date(dashboard.lastServiceRecord.performedAt).toLocaleDateString('ru-RU')}</span>
+                          <span>{new Date(dashboard.lastServiceRecord.performedAt).toLocaleDateString(formatLocale)}</span>
                         </div>
                         <div className="flex items-center gap-1">
                           <Gauge className="h-3.5 w-3.5 text-neutral-600" />
-                          <span>{dashboard.lastServiceRecord.mileage.toLocaleString('ru-RU')} км</span>
+                          <span>{dashboard.lastServiceRecord.mileage.toLocaleString(formatLocale)} {tr("км")}</span>
                         </div>
                       </div>
 
@@ -609,9 +582,7 @@ export default function DashboardPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="flex-1 flex items-center justify-center py-6 text-center text-xs text-neutral-500">
-                      История выполненных работ пуста
-                    </div>
+                    <div className="flex-1 flex items-center justify-center py-6 text-center text-xs text-neutral-500">{tr("История выполненных работ пуста")}</div>
                   )}
                 </div>
 
@@ -619,9 +590,7 @@ export default function DashboardPage() {
                   <Link
                     href={`/vehicles/${selectedVehicleId}`}
                     className="text-xs font-bold text-teal-400 hover:text-teal-300 inline-flex items-center gap-1 transition"
-                  >
-                    История обслуживания
-                    <ArrowRight className="h-3 w-3" />
+                  >{tr("История обслуживания")}<ArrowRight className="h-3 w-3" />
                   </Link>
                 </div>
               </div>
@@ -636,7 +605,7 @@ export default function DashboardPage() {
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setOdoOpen(false)}></div>
           <div className="absolute inset-x-0 bottom-0 max-h-[85vh] rounded-t-3xl border-t border-neutral-800 bg-neutral-900 p-6 text-white shadow-2xl overflow-y-auto animate-slide-up">
             <div className="flex items-center justify-between border-b border-neutral-800 pb-4 mb-5">
-              <h3 className="text-lg font-bold tracking-tight">Обновление пробега</h3>
+              <h3 className="text-lg font-bold tracking-tight">{tr("Обновление пробега")}</h3>
               <button
                 onClick={() => setOdoOpen(false)}
                 className="rounded-lg p-1.5 text-neutral-400 hover:bg-neutral-800 hover:text-white transition"
@@ -653,15 +622,14 @@ export default function DashboardPage() {
               )}
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                  Новый пробег ({dashboard.vehicle.mileageUnit}) <span className="text-teal-400">*</span>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Новый пробег (")}{dashboard.vehicle.mileageUnit}) <span className="text-teal-400">*</span>
                 </label>
                 <input
                   type="number"
                   name="mileage"
                   value={odoMileage}
                   onChange={(e) => setOdoMileage(e.target.value === '' ? '' : Number(e.target.value))}
-                  placeholder="Введите новое показание"
+                  placeholder={tr("Введите новое показание")}
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                   required
                 />
@@ -669,19 +637,17 @@ export default function DashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                  Тип записи
-                </label>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Тип записи")}</label>
                 <select
                   name="source"
                   value={odoSource}
                   onChange={(e) => setOdoSource(e.target.value as 'manual' | 'correction' | 'service_record' | 'import')}
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                 >
-                  <option value="manual">Вручную</option>
-                  <option value="service_record">На сервисе</option>
-                  <option value="correction">Корректировка</option>
-                  <option value="import">Импорт данных</option>
+                  <option value="manual">{tr("Вручную")}</option>
+                  <option value="service_record">{tr("На сервисе")}</option>
+                  <option value="correction">{tr("Корректировка")}</option>
+                  <option value="import">{tr("Импорт данных")}</option>
                 </select>
               </div>
 
@@ -690,22 +656,19 @@ export default function DashboardPage() {
                 <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-3.5 text-xs text-amber-400 flex items-start gap-2">
                   <AlertTriangle className="h-4.5 w-4.5 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-semibold block mb-0.5">Внимание: Уменьшение пробега!</span>
-                    Для снижения пробега выберите тип <strong>&quot;Корректировка&quot;</strong> и обязательно заполните текстовый комментарий с причиной.
-                  </div>
+                    <span className="font-semibold block mb-0.5">{tr("Внимание: Уменьшение пробега!")}</span>{tr("Для снижения пробега выберите тип")} <strong>{tr("&quot;Корректировка&quot;")}</strong> {tr("и обязательно заполните текстовый комментарий с причиной.")}</div>
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">
-                  Комментарий / Причина {odoMileage !== '' && Number(odoMileage) < dashboard.vehicle.currentMileage && <span className="text-amber-400">*</span>}
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-400 mb-1.5">{tr("Комментарий / Причина")} {odoMileage !== '' && Number(odoMileage) < dashboard.vehicle.currentMileage && <span className="text-amber-400">*</span>}
                 </label>
                 <input
                   type="text"
                   name="comment"
                   value={odoComment}
                   onChange={(e) => setOdoComment(e.target.value)}
-                  placeholder={odoMileage !== '' && Number(odoMileage) < dashboard.vehicle.currentMileage ? "Укажите причину снижения пробега" : "По желанию (напр. Замена приборной панели)"}
+                  placeholder={odoMileage !== '' && Number(odoMileage) < dashboard.vehicle.currentMileage ? tr("Укажите причину снижения пробега") : tr("По желанию (напр. Замена приборной панели)")}
                   className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3 py-2 text-sm text-white focus:border-teal-500 focus:outline-none"
                 />
                 {odoErrors.comment && <p className="mt-1 text-xs text-red-400">{odoErrors.comment}</p>}
@@ -716,15 +679,13 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() => setOdoOpen(false)}
                   className="flex-1 rounded-xl bg-neutral-800 py-3 text-sm font-semibold hover:bg-neutral-700 transition"
-                >
-                  Отмена
-                </button>
+                >{tr("Отмена")}</button>
                 <button
                   type="submit"
                   disabled={isSubmittingOdo}
                   className="flex-1 rounded-xl bg-teal-500 py-3 text-sm font-semibold text-neutral-950 hover:bg-teal-400 transition disabled:opacity-50"
                 >
-                  {isSubmittingOdo ? 'Обновление...' : 'Сохранить'}
+                  {isSubmittingOdo ? tr("Обновление...") : tr("Сохранить")}
                 </button>
               </div>
             </form>

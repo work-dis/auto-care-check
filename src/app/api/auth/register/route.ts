@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { username, password, name, timezone } = validation.data;
+    const { username, password, name, timezone, locale } = validation.data;
     const normalizedUsername = username.toLowerCase().trim();
 
     const existing = await prisma.user.findUnique({ where: { username: normalizedUsername } });
@@ -54,7 +54,8 @@ export async function POST(request: NextRequest) {
         name,
         passwordHash,
         timezone,
-        locale: 'ru',
+        locale,
+        defaultCurrency: ({ ru: 'RUB', pl: 'PLN', en: 'USD', de: 'EUR' } as const)[locale],
         defaultReminderTime: '09:00',
       },
     });

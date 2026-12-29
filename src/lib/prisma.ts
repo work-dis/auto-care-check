@@ -8,6 +8,7 @@ function resolveDatabaseUrl(): string {
   // An explicit DATABASE_URL must win in tests, containers and custom deployments.
   return (
     process.env.DATABASE_URL ||
+    process.env.AUTOPULSE_DATABASE_URL ||
     process.env.POSTGRES_PRISMA_URL ||
     'postgresql://localhost:5432/autopulse'
   );
@@ -15,24 +16,8 @@ function resolveDatabaseUrl(): string {
 
 function createPrismaClient(): PrismaClient {
   const databaseUrl = resolveDatabaseUrl();
-  const isNeon = databaseUrl.includes('neon.tech');
-
-  // Neon — WebSocket-based adapter (works in serverless)
-  if (isNeon && process.env.VERCEL === '1') {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { Pool } = require('@neondatabase/serverless');
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const { PrismaNeon } = require('@prisma/adapter-neon');
-      const pool = new Pool({ connectionString: databaseUrl });
-      const adapter = new PrismaNeon(pool);
-      return new PrismaClient({ adapter, log: ['error'] });
-    } catch {
-      console.warn('[Prisma] Neon adapter unavailable, using standard TCP');
-    }
-  }
-
-  // Supabase / standard TCP — works out of the box
+  // Prisma 6's standard TCP engine works with Neon's pooled endpoint.
+  // Avoid loading an incompatible Prisma 7 driver adapter in Vercel Node.js.
   return new PrismaClient({
     datasources: {
       db: {
@@ -46,11 +31,13 @@ function createPrismaClient(): PrismaClient {
 // Map Supabase-provided env vars to Prisma's expected names.
 // Vercel + Supabase auto-provisions POSTGRES_PRISMA_URL / POSTGRES_URL_NON_POOLING
 // but Prisma schema expects DATABASE_URL / DIRECT_URL.
-if (process.env.POSTGRES_PRISMA_URL && !process.env.DATABASE_URL) {
-  process.env.DATABASE_URL = process.env.POSTGRES_PRISMA_URL;
+if (!process.env.DATABASE_URL) {
+  const url = process.env.AUTOPULSE_DATABASE_URL || process.env.POSTGRES_PRISMA_URL;
+  if (url) process.env.DATABASE_URL = url;
 }
-if (process.env.POSTGRES_URL_NON_POOLING && !process.env.DIRECT_URL) {
-  process.env.DIRECT_URL = process.env.POSTGRES_URL_NON_POOLING;
+if (!process.env.DIRECT_URL) {
+  const url = process.env.AUTOPULSE_DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING;
+  if (url) process.env.DIRECT_URL = url;
 }
 
 export const prisma = globalForPrisma.prisma ?? createPrismaClient();

@@ -4,8 +4,11 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Wrench } from 'lucide-react';
+import { usePreferences } from '@/components/LocaleProvider';
+import { LOCALES, LOCALE_LABELS, type Locale } from '@/i18n/catalog';
 
 export default function RegisterPage() {
+  const { t, locale, setPreferences } = usePreferences();
   const router = useRouter();
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
@@ -26,6 +29,7 @@ export default function RegisterPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name,
+          locale,
           username,
           password,
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
@@ -62,47 +66,48 @@ export default function RegisterPage() {
           <Wrench className="h-6 w-6" aria-hidden="true" />
         </div>
         <h1 className="text-2xl font-bold text-neutral-100">AutoPulse</h1>
+        <select aria-label={t('Язык')} value={locale} onChange={(e) => setPreferences({ locale: e.target.value as Locale })} className="mt-3 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-base text-neutral-300">{LOCALES.map(value => <option key={value} value={value}>{LOCALE_LABELS[value]}</option>)}</select>
         <p className="text-neutral-500 text-sm mt-1">
-          Цифровой бортовой журнал автомобиля
+          {t("Цифровой бортовой журнал автомобиля")}
         </p>
       </div>
 
       <div className="bg-[#0c0c0e] border border-neutral-800 rounded-xl p-6 shadow-[0_24px_80px_rgba(0,0,0,0.32)]">
         <h2 className="text-lg font-semibold text-neutral-200 text-center mb-6">
-          Регистрация
+          {t("Регистрация")}
         </h2>
 
         {error && (
           <div className="bg-red-900/30 border border-red-800/50 text-red-400 text-sm rounded-lg px-4 py-3 mb-4">
-            {error}
+            {t(error)}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-neutral-400 mb-1.5">
-              Имя
+              {t("Имя")}
             </label>
             <input
               id="name"
               type="text"
-              placeholder="Иван Демидов"
+              placeholder={t("Иван Демидов")}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className={`w-full rounded-lg border bg-neutral-900/50 px-3.5 py-2.5 text-sm text-neutral-100 placeholder-neutral-600 outline-none transition-colors ${
+              className={`w-full rounded-lg border bg-neutral-900/50 px-3.5 py-2.5 text-base text-neutral-100 placeholder-neutral-600 outline-none transition-colors ${
                 fieldErrors.name
                   ? 'border-red-500 focus:border-red-500'
                   : 'border-neutral-800 focus:border-teal-500'
               }`}
             />
             {fieldErrors.name && (
-              <p className="text-red-400 text-xs mt-1">{fieldErrors.name}</p>
+              <p className="text-red-400 text-xs mt-1">{t(fieldErrors.name)}</p>
             )}
           </div>
 
           <div>
             <label htmlFor="username" className="block text-sm font-medium text-neutral-400 mb-1.5">
-              Логин
+              {t("Логин")}
             </label>
             <input
               id="username"
@@ -110,21 +115,21 @@ export default function RegisterPage() {
               placeholder="ivan123"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className={`w-full rounded-lg border bg-neutral-900/50 px-3.5 py-2.5 text-sm text-neutral-100 placeholder-neutral-600 outline-none transition-colors ${
+              className={`w-full rounded-lg border bg-neutral-900/50 px-3.5 py-2.5 text-base text-neutral-100 placeholder-neutral-600 outline-none transition-colors ${
                 fieldErrors.username
                   ? 'border-red-500 focus:border-red-500'
                   : 'border-neutral-800 focus:border-teal-500'
               }`}
             />
             {fieldErrors.username && (
-              <p className="text-red-400 text-xs mt-1">{fieldErrors.username}</p>
+              <p className="text-red-400 text-xs mt-1">{t(fieldErrors.username)}</p>
             )}
-            <p className="text-neutral-500 text-xs mt-1">Логин (минимум 3 символа, латиница)</p>
+            <p className="text-neutral-500 text-xs mt-1">{t("Логин (минимум 3 символа, латиница)")}</p>
           </div>
 
           <div>
             <label htmlFor="password" className="block text-sm font-medium text-neutral-400 mb-1.5">
-              Пароль (минимум 10 символов)
+              {t("Пароль (минимум 10 символов)")}
             </label>
             <input
               id="password"
@@ -133,14 +138,14 @@ export default function RegisterPage() {
               placeholder="••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className={`w-full rounded-lg border bg-neutral-900/50 px-3.5 py-2.5 text-sm text-neutral-100 placeholder-neutral-600 outline-none transition-colors ${
+              className={`w-full rounded-lg border bg-neutral-900/50 px-3.5 py-2.5 text-base text-neutral-100 placeholder-neutral-600 outline-none transition-colors ${
                 fieldErrors.password
                   ? 'border-red-500 focus:border-red-500'
                   : 'border-neutral-800 focus:border-teal-500'
               }`}
             />
             {fieldErrors.password && (
-              <p className="text-red-400 text-xs mt-1">{fieldErrors.password}</p>
+              <p className="text-red-400 text-xs mt-1">{t(fieldErrors.password)}</p>
             )}
           </div>
 
@@ -149,14 +154,14 @@ export default function RegisterPage() {
             disabled={loading}
             className="w-full rounded-lg bg-teal-500 px-4 py-2.5 text-sm font-semibold text-black transition-all hover:bg-teal-400 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {loading ? 'Создание аккаунта...' : 'Создать аккаунт'}
+            {loading ? t("Создание аккаунта...") : t("Создать аккаунт")}
           </button>
         </form>
 
         <div className="mt-6 text-center text-sm text-neutral-500">
-          Уже есть аккаунт?{' '}
+          {t("Уже есть аккаунт?")}{' '}
           <Link href="/login" className="text-teal-400 hover:text-teal-300 transition-colors">
-            Войти
+            {t("Войти")}
           </Link>
         </div>
 
@@ -168,7 +173,7 @@ export default function RegisterPage() {
                 <div className="w-full border-t border-neutral-800" />
               </div>
               <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-[#0c0c0e] px-2 text-neutral-600">или войти через</span>
+                <span className="bg-[#0c0c0e] px-2 text-neutral-600">{t("или войти через")}</span>
               </div>
             </div>
             <div className="mt-4 flex justify-center">

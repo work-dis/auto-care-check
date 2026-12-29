@@ -1,5 +1,8 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+import { categoryLabel } from '@/i18n/domain-labels';
+
 import { useState, type FormEvent } from 'react';
 import { useToast } from '@/components/ToastProvider';
 import { serviceRecordSchema } from '@/lib/validation';
@@ -12,7 +15,6 @@ import {
 } from './formUtils';
 import { WorkspaceDialog } from '../components/WorkspaceDialog';
 import {
-  CURRENCY_LABELS,
   SUPPORTED_CURRENCIES,
   type SupportedCurrency,
 } from '@/domain/money/currencies';
@@ -32,6 +34,7 @@ export function ServiceRecordDialog({
   onClose,
   onSaved,
 }: ServiceRecordDialogProps) {
+  const { t: tr, defaultCurrency, formatLocale, locale } = usePreferences();
   const { showToast } = useToast();
   const [formData, setFormData] = useState({
     performedAt: todayInputValue(),
@@ -40,7 +43,7 @@ export function ServiceRecordDialog({
     serviceContact: '',
     laborCost: 0,
     partsCost: 0,
-    currency: 'RUB' as SupportedCurrency,
+    currency: defaultCurrency,
     notes: '',
     planIds: [] as string[],
     observationIds: [] as string[],
@@ -75,7 +78,7 @@ export function ServiceRecordDialog({
     }
     if (payload.mileage < vehicle.currentMileage) {
       setErrors({
-        mileage: `Пробег не может быть меньше текущего (${vehicle.currentMileage.toLocaleString()} ${vehicle.mileageUnit})`,
+        mileage: tr("Пробег не может быть меньше текущего ({0} {1})", vehicle.currentMileage.toLocaleString(formatLocale), vehicle.mileageUnit),
       });
       return;
     }
@@ -87,17 +90,17 @@ export function ServiceRecordDialog({
         jsonRequest('POST', payload)
       );
       await onSaved();
-      showToast('Запись о ТО сохранена', 'success');
+      showToast(tr("Запись о ТО сохранена"), 'success');
       onClose();
     } catch (error) {
-      setErrors(fieldErrorsFromRequest(error, 'Сетевая ошибка при сохранении записи'));
+      setErrors(fieldErrorsFromRequest(error, tr("Сетевая ошибка при сохранении записи")));
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <WorkspaceDialog title="Внести запись о ТО" onClose={onClose} size="lg" presentation="sheet">
+    <WorkspaceDialog title={tr("Внести запись о ТО")} onClose={onClose} size="lg" presentation="sheet">
       <form onSubmit={handleSubmit} className="space-y-5 overflow-y-auto p-6">
         {errors.general && (
           <div role="alert" className="rounded-lg border border-red-500/20 bg-red-950/20 p-3 text-xs text-red-400">
@@ -107,8 +110,7 @@ export function ServiceRecordDialog({
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label htmlFor="record-date" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              Дата выполнения <span className="text-teal-400">*</span>
+            <label htmlFor="record-date" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Дата выполнения")} <span className="text-teal-400">*</span>
             </label>
             <input
               id="record-date"
@@ -123,8 +125,7 @@ export function ServiceRecordDialog({
             {errors.performedAt && <p className="mt-1 text-xs text-red-400">{errors.performedAt}</p>}
           </div>
           <div>
-            <label htmlFor="record-mileage" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              Пробег ({vehicle.mileageUnit}) <span className="text-teal-400">*</span>
+            <label htmlFor="record-mileage" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Пробег (")}{vehicle.mileageUnit}) <span className="text-teal-400">*</span>
             </label>
             <input
               id="record-mileage"
@@ -145,8 +146,7 @@ export function ServiceRecordDialog({
         </div>
 
         <div>
-          <label htmlFor="record-service-name" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Название выполненной работы <span className="text-teal-400">*</span>
+          <label htmlFor="record-service-name" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Название выполненной работы")} <span className="text-teal-400">*</span>
           </label>
           <input
             id="record-service-name"
@@ -156,7 +156,7 @@ export function ServiceRecordDialog({
               setFormData((current) => ({ ...current, serviceName: event.target.value }))
             }
             aria-invalid={Boolean(errors.serviceName)}
-            placeholder="Например: замена моторного масла и фильтра"
+            placeholder={tr("Например: замена моторного масла и фильтра")}
             className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white"
             required
           />
@@ -164,9 +164,7 @@ export function ServiceRecordDialog({
         </div>
 
         <div>
-          <label htmlFor="record-service-contact" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Место обслуживания / СТО
-          </label>
+          <label htmlFor="record-service-contact" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Место обслуживания / СТО")}</label>
           <input
             id="record-service-contact"
             type="text"
@@ -174,15 +172,13 @@ export function ServiceRecordDialog({
             onChange={(event) =>
               setFormData((current) => ({ ...current, serviceContact: event.target.value }))
             }
-            placeholder="Например: СТО Рено-Сервис"
+            placeholder={tr("Например: СТО Рено-Сервис")}
             className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white"
           />
         </div>
 
         <div>
-          <label htmlFor="record-currency" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Валюта расходов
-          </label>
+          <label htmlFor="record-currency" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Валюта расходов")}</label>
           <select
             id="record-currency"
             value={formData.currency}
@@ -196,7 +192,7 @@ export function ServiceRecordDialog({
           >
             {SUPPORTED_CURRENCIES.map((currency) => (
               <option key={currency} value={currency}>
-                {CURRENCY_LABELS[currency]}
+                {currency} — {new Intl.DisplayNames([formatLocale], { type: 'currency' }).of(currency)}
               </option>
             ))}
           </select>
@@ -205,8 +201,7 @@ export function ServiceRecordDialog({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="record-labor-cost" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              Стоимость работ ({formData.currency})
+            <label htmlFor="record-labor-cost" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Стоимость работ (")}{formData.currency})
             </label>
             <input
               id="record-labor-cost"
@@ -224,8 +219,7 @@ export function ServiceRecordDialog({
             {errors.laborCost && <p className="mt-1 text-xs text-red-400">{errors.laborCost}</p>}
           </div>
           <div>
-            <label htmlFor="record-parts-cost" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              Стоимость запчастей ({formData.currency})
+            <label htmlFor="record-parts-cost" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Стоимость запчастей (")}{formData.currency})
             </label>
             <input
               id="record-parts-cost"
@@ -245,11 +239,9 @@ export function ServiceRecordDialog({
         </div>
 
         <fieldset>
-          <legend className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Выполненные регламентные планы
-          </legend>
+          <legend className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Выполненные регламентные планы")}</legend>
           {plans.length === 0 ? (
-            <p className="text-xs italic text-neutral-500">Нет планов ТО для привязки</p>
+            <p className="text-xs italic text-neutral-500">{tr("Нет планов ТО для привязки")}</p>
           ) : (
             <div className="max-h-40 space-y-2 overflow-y-auto rounded-lg border border-neutral-800 bg-neutral-950 p-3">
               {plans.map((plan) => (
@@ -262,7 +254,7 @@ export function ServiceRecordDialog({
                   />
                   <span>
                     <span className="block font-semibold leading-tight text-white">{plan.title}</span>
-                    <span className="text-[11px] text-teal-400">{plan.category.name}</span>
+                    <span className="text-[11px] text-teal-400">{categoryLabel(plan.category, locale)}</span>
                   </span>
                 </label>
               ))}
@@ -271,11 +263,9 @@ export function ServiceRecordDialog({
         </fieldset>
 
         <fieldset>
-          <legend className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Устранённые наблюдения
-          </legend>
+          <legend className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Устранённые наблюдения")}</legend>
           {openObservations.length === 0 ? (
-            <p className="text-xs italic text-neutral-500">Нет открытых наблюдений</p>
+            <p className="text-xs italic text-neutral-500">{tr("Нет открытых наблюдений")}</p>
           ) : (
             <div className="max-h-40 space-y-2 overflow-y-auto rounded-lg border border-neutral-800 bg-neutral-950 p-3">
               {openObservations.map((observation) => (
@@ -290,13 +280,12 @@ export function ServiceRecordDialog({
                   />
                   <span>
                     <span className="block font-semibold leading-tight text-white">{observation.title}</span>
-                    <span className="text-[11px] text-amber-400">
-                      Приоритет:{' '}
+                    <span className="text-[11px] text-amber-400">{tr("Приоритет:")}{' '}
                       {observation.priority === 'critical'
-                        ? 'Критичный'
+                        ? tr("Критичный")
                         : observation.priority === 'high'
-                          ? 'Высокий'
-                          : 'Обычный'}
+                          ? tr("Высокий")
+                          : tr("Обычный")}
                     </span>
                   </span>
                 </label>
@@ -306,9 +295,7 @@ export function ServiceRecordDialog({
         </fieldset>
 
         <div>
-          <label htmlFor="record-notes" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Заметки / Описание работ
-          </label>
+          <label htmlFor="record-notes" className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-neutral-400">{tr("Заметки / Описание работ")}</label>
           <textarea
             id="record-notes"
             value={formData.notes}
@@ -316,17 +303,15 @@ export function ServiceRecordDialog({
               setFormData((current) => ({ ...current, notes: event.target.value }))
             }
             rows={3}
-            placeholder="Перечислите замененные запчасти, артикулы или другие детали..."
+            placeholder={tr("Перечислите замененные запчасти, артикулы или другие детали...")}
             className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2 text-sm text-white placeholder-neutral-600 focus:border-teal-500 focus:outline-none"
           />
         </div>
 
         <div className="mt-6 flex items-center justify-end gap-3 border-t border-neutral-800 pt-4">
-          <button type="button" onClick={onClose} disabled={isSubmitting} className="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-50">
-            Отмена
-          </button>
+          <button type="button" onClick={onClose} disabled={isSubmitting} className="min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-neutral-400 hover:bg-neutral-800 hover:text-white disabled:opacity-50">{tr("Отмена")}</button>
           <button type="submit" disabled={isSubmitting} className="min-h-11 rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-teal-400 disabled:opacity-50">
-            {isSubmitting ? 'Сохранение...' : 'Сохранить запись'}
+            {isSubmitting ? tr("Сохранение...") : tr("Сохранить запись")}
           </button>
         </div>
       </form>

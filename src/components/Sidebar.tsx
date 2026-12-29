@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { BarChart3, Car, LayoutDashboard, Settings, Bell, Wrench, ClipboardList, Eye, FileClock, Fuel } from 'lucide-react';
@@ -20,18 +22,19 @@ function getInitials(user: SidebarUser) {
 }
 
 export default function Sidebar({ user }: SidebarProps) {
+  const { t: tr } = usePreferences();
   const pathname = usePathname();
 
   const links = [
-    { href: '/dashboard', label: 'Приборная панель', icon: LayoutDashboard },
-    { href: '/vehicles', label: 'Мои автомобили', icon: Car },
-    { href: '/maintenance', label: 'Планы ТО', icon: ClipboardList },
-    { href: '/observations', label: 'Наблюдения', icon: Eye },
-    { href: '/history', label: 'История ТО', icon: FileClock },
-    { href: '/ownership', label: 'Эксплуатация', icon: Fuel },
-    { href: '/analytics', label: 'Аналитика', icon: BarChart3 },
-    { href: '/notifications', label: 'Уведомления', icon: Bell },
-    { href: '/settings', label: 'Настройки', icon: Settings },
+    { href: '/dashboard', label: tr("Приборная панель"), icon: LayoutDashboard },
+    { href: '/vehicles', label: tr("Мои автомобили"), icon: Car },
+    { href: '/maintenance', label: tr("Планы ТО"), icon: ClipboardList },
+    { href: '/observations', label: tr("Наблюдения"), icon: Eye },
+    { href: '/history', label: tr("История ТО"), icon: FileClock },
+    { href: '/ownership', label: tr("Эксплуатация"), icon: Fuel },
+    { href: '/analytics', label: tr("Аналитика"), icon: BarChart3 },
+    { href: '/notifications', label: tr("Уведомления"), icon: Bell },
+    { href: '/settings', label: tr("Настройки"), icon: Settings },
   ];
 
   return (

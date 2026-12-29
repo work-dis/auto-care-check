@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import { useEffect, type ReactNode } from 'react';
 import { X } from 'lucide-react';
 
@@ -24,6 +26,7 @@ export function WorkspaceDialog({
   size = 'sm',
   presentation = 'dialog',
 }: WorkspaceDialogProps) {
+  const { t: tr } = usePreferences();
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
@@ -59,7 +62,7 @@ export function WorkspaceDialog({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрыть диалог"
+            aria-label={tr("Закрыть диалог")}
             className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-800 hover:text-white"
           >
             <X className="h-5 w-5" aria-hidden="true" />

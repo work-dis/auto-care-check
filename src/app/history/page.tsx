@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
@@ -44,8 +46,8 @@ interface ServiceRecord {
   planItems: ServiceRecordPlanItem[];
 }
 
-function formatDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString('ru-RU', {
+function formatDate(dateStr: string, formatLocale: string): string {
+  return new Date(dateStr).toLocaleDateString(formatLocale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -53,6 +55,7 @@ function formatDate(dateStr: string): string {
 }
 
 export default function HistoryPage() {
+  const { t: tr, formatLocale } = usePreferences();
   const [vehicles, setVehicles] = useState<VehicleSummary[]>([]);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string>('');
   const [records, setRecords] = useState<ServiceRecord[]>([]);
@@ -90,15 +93,15 @@ export default function HistoryPage() {
         const data = await res.json();
         setRecords(data.serviceRecords);
       } else {
-        setApiError('Не удалось загрузить историю');
+        setApiError(tr("Не удалось загрузить историю"));
       }
     } catch (err) {
       console.error(err);
-      setApiError('Сетевая ошибка');
+      setApiError(tr("Сетевая ошибка"));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [tr]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -143,11 +146,9 @@ export default function HistoryPage() {
       <div className="min-h-screen bg-neutral-950 p-6 md:p-10 text-white flex items-center justify-center">
         <div className="w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-900/60 p-8 text-center">
           <FileClock className="mx-auto h-12 w-12 text-neutral-600 mb-4" />
-          <h2 className="text-xl font-bold mb-2">Нет автомобилей</h2>
-          <p className="text-sm text-neutral-400 mb-6">Добавьте автомобиль, чтобы видеть историю обслуживания.</p>
-          <Link href="/vehicles" className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-semibold text-black">
-            Добавить автомобиль
-          </Link>
+          <h2 className="text-xl font-bold mb-2">{tr("Нет автомобилей")}</h2>
+          <p className="text-sm text-neutral-400 mb-6">{tr("Добавьте автомобиль, чтобы видеть историю обслуживания.")}</p>
+          <Link href="/vehicles" className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-semibold text-black">{tr("Добавить автомобиль")}</Link>
         </div>
       </div>
     );
@@ -159,7 +160,7 @@ export default function HistoryPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="flex items-center gap-3">
             <FileClock className="h-6 w-6 text-teal-400" />
-            <h1 className="text-xl font-black tracking-tight uppercase">История ТО</h1>
+            <h1 className="text-xl font-black tracking-tight uppercase">{tr("История ТО")}</h1>
           </div>
           <div className="flex items-center gap-3">
             <select
@@ -174,7 +175,7 @@ export default function HistoryPage() {
             <button
               onClick={() => fetchRecords(selectedVehicleId)}
               className="p-2 rounded-lg border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700 transition cursor-pointer"
-              title="Обновить"
+              title={tr("Обновить")}
             >
               <RefreshCw className="h-4 w-4" />
             </button>
@@ -196,17 +197,17 @@ export default function HistoryPage() {
                     : 'bg-neutral-900 border-neutral-800 text-neutral-400 hover:border-neutral-700'
                 }`}
               >
-                {key === 'all' ? 'Все' : key === 'confirmed' ? 'Подтверждённые' : 'Отменённые'}
+                {key === 'all' ? tr("Все") : key === 'confirmed' ? tr("Подтверждённые") : tr("Отменённые")}
               </button>
             ))}
           </div>
           <div className="flex items-center gap-4">
             {totalCosts.length > 0 && (
               <div className="flex flex-wrap items-center justify-end gap-2 text-sm text-neutral-400">
-                <span>Итого:</span>
+                <span>{tr("Итого:")}</span>
                 {totalCosts.map(([currency, total]) => (
                   <span key={currency} className="rounded-md bg-teal-500/10 px-2 py-1 font-bold text-teal-400">
-                    {formatMoney(total, currency as SupportedCurrency)}
+                    {formatMoney(total, currency as SupportedCurrency, formatLocale)}
                   </span>
                 ))}
               </div>
@@ -215,7 +216,7 @@ export default function HistoryPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Поиск по названию..."
+              placeholder={tr("Поиск по названию...")}
               className="w-full sm:w-56 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-sm text-white placeholder:text-neutral-500 focus:border-teal-500 focus:outline-none"
             />
           </div>
@@ -233,15 +234,13 @@ export default function HistoryPage() {
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <Inbox className="h-16 w-16 text-neutral-700 mb-4" />
             <p className="text-lg font-medium text-neutral-400">
-              {records.length === 0 ? 'История обслуживания пуста' : 'Нет записей по выбранному фильтру'}
+              {records.length === 0 ? tr("История обслуживания пуста") : tr("Нет записей по выбранному фильтру")}
             </p>
             {records.length === 0 && (
               <Link
                 href={`/vehicles/${selectedVehicleId}`}
                 className="mt-4 inline-flex items-center gap-2 rounded-lg bg-teal-500 px-4 py-2 text-sm font-semibold text-black"
-              >
-                Создать первую запись
-              </Link>
+              >{tr("Создать первую запись")}</Link>
             )}
           </div>
         ) : (
@@ -262,16 +261,14 @@ export default function HistoryPage() {
                       <div className="flex items-center gap-2">
                         <h3 className="text-sm font-semibold text-white">{record.serviceName}</h3>
                         {record.state === 'voided' && (
-                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20">
-                            Отменена
-                          </span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 text-red-400 border border-red-500/20">{tr("Отменена")}</span>
                         )}
                       </div>
                       <div className="flex items-center gap-3 mt-1 text-xs text-neutral-500">
-                        <span>{formatDate(record.performedAt)}</span>
-                        <span>{record.mileage.toLocaleString('ru-RU')} км</span>
+                        <span>{formatDate(record.performedAt, formatLocale)}</span>
+                        <span>{record.mileage.toLocaleString(formatLocale)} {tr("км")}</span>
                         {record.totalCost > 0 && (
-                          <span className="font-semibold text-teal-400">{formatMoney(Number(record.totalCost), record.currency)}</span>
+                          <span className="font-semibold text-teal-400">{formatMoney(Number(record.totalCost), record.currency, formatLocale)}</span>
                         )}
                       </div>
                       {record.planItems.length > 0 && (
@@ -300,20 +297,20 @@ export default function HistoryPage() {
                     )}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                       <div className="bg-neutral-900/60 rounded-lg p-2.5">
-                        <span className="text-[10px] text-neutral-500 uppercase font-semibold">Работы</span>
-                        <p className="text-xs font-medium text-white mt-1">{formatMoney(Number(record.laborCost), record.currency)}</p>
+                        <span className="text-[10px] text-neutral-500 uppercase font-semibold">{tr("Работы")}</span>
+                        <p className="text-xs font-medium text-white mt-1">{formatMoney(Number(record.laborCost), record.currency, formatLocale)}</p>
                       </div>
                       <div className="bg-neutral-900/60 rounded-lg p-2.5">
-                        <span className="text-[10px] text-neutral-500 uppercase font-semibold">Запчасти</span>
-                        <p className="text-xs font-medium text-white mt-1">{formatMoney(Number(record.partsCost), record.currency)}</p>
+                        <span className="text-[10px] text-neutral-500 uppercase font-semibold">{tr("Запчасти")}</span>
+                        <p className="text-xs font-medium text-white mt-1">{formatMoney(Number(record.partsCost), record.currency, formatLocale)}</p>
                       </div>
                       <div className="bg-neutral-900/60 rounded-lg p-2.5">
-                        <span className="text-[10px] text-neutral-500 uppercase font-semibold">Итого</span>
-                        <p className="text-xs font-bold text-teal-400 mt-1">{formatMoney(Number(record.totalCost), record.currency)}</p>
+                        <span className="text-[10px] text-neutral-500 uppercase font-semibold">{tr("Итого")}</span>
+                        <p className="text-xs font-bold text-teal-400 mt-1">{formatMoney(Number(record.totalCost), record.currency, formatLocale)}</p>
                       </div>
                       {record.serviceContact && (
                         <div className="bg-neutral-900/60 rounded-lg p-2.5">
-                          <span className="text-[10px] text-neutral-500 uppercase font-semibold">Контакты</span>
+                          <span className="text-[10px] text-neutral-500 uppercase font-semibold">{tr("Контакты")}</span>
                           <p className="text-xs font-medium text-white mt-1">{record.serviceContact}</p>
                         </div>
                       )}
@@ -331,9 +328,7 @@ export default function HistoryPage() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 text-xs text-teal-400 hover:text-teal-300 transition"
                       >
-                        <FileText className="h-3.5 w-3.5" />
-                        Чек
-                      </a>
+                        <FileText className="h-3.5 w-3.5" />{tr("Чек")}</a>
                     )}
                   </div>
                 )}

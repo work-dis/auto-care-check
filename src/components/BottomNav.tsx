@@ -1,26 +1,29 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { BarChart3, Car, LayoutDashboard, Bell, Settings, ClipboardList, Eye, FileClock, MoreHorizontal, X, Fuel } from 'lucide-react';
 
 export default function BottomNav() {
+  const { t: tr } = usePreferences();
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
 
   const links = [
-    { href: '/dashboard', label: 'Табло', icon: LayoutDashboard },
-    { href: '/vehicles', label: 'Гараж', icon: Car },
-    { href: '/maintenance', label: 'Планы', icon: ClipboardList },
-    { href: '/history', label: 'История', icon: FileClock },
+    { href: '/dashboard', label: tr("Табло"), icon: LayoutDashboard },
+    { href: '/vehicles', label: tr("Гараж"), icon: Car },
+    { href: '/maintenance', label: tr("Планы"), icon: ClipboardList },
+    { href: '/history', label: tr("История"), icon: FileClock },
   ];
   const moreLinks = [
-    { href: '/ownership', label: 'Эксплуатация', icon: Fuel },
-    { href: '/analytics', label: 'Аналитика', icon: BarChart3 },
-    { href: '/observations', label: 'Наблюдения', icon: Eye },
-    { href: '/notifications', label: 'Уведомления', icon: Bell },
-    { href: '/settings', label: 'Настройки', icon: Settings },
+    { href: '/ownership', label: tr("Эксплуатация"), icon: Fuel },
+    { href: '/analytics', label: tr("Аналитика"), icon: BarChart3 },
+    { href: '/observations', label: tr("Наблюдения"), icon: Eye },
+    { href: '/notifications', label: tr("Уведомления"), icon: Bell },
+    { href: '/settings', label: tr("Настройки"), icon: Settings },
   ];
   const moreIsActive = moreLinks.some(
     (link) => pathname === link.href || pathname.startsWith(`${link.href}/`),
@@ -33,16 +36,16 @@ export default function BottomNav() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Дополнительная навигация"
+            aria-label={tr("Дополнительная навигация")}
             className="absolute inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] rounded-2xl border border-neutral-800 bg-[#121214] p-3 shadow-2xl"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="mb-2 flex items-center justify-between px-2">
-              <span className="text-sm font-bold text-white">Ещё</span>
+              <span className="text-sm font-bold text-white">{tr("Ещё")}</span>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                aria-label="Закрыть меню"
+                aria-label={tr("Закрыть меню")}
                 className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-neutral-400 hover:bg-neutral-800"
               >
                 <X className="h-5 w-5" />
@@ -72,7 +75,7 @@ export default function BottomNav() {
       )}
       <nav
         role="navigation"
-        aria-label="Нижняя навигация"
+        aria-label={tr("Нижняя навигация")}
         className="fixed bottom-0 left-0 right-0 z-40 flex h-[calc(4rem+env(safe-area-inset-bottom))] border-t border-neutral-900 bg-[#121214]/95 pb-[env(safe-area-inset-bottom)] text-neutral-400 backdrop-blur-md md:hidden"
       >
         {links.map((link) => {
@@ -97,14 +100,14 @@ export default function BottomNav() {
         <button
           type="button"
           onClick={() => setMoreOpen((open) => !open)}
-          aria-label="Ещё разделы"
+          aria-label={tr("Ещё разделы")}
           aria-expanded={moreOpen}
           className={`flex min-h-11 flex-1 flex-col items-center justify-center gap-1 text-xs ${
             moreOpen || moreIsActive ? 'font-medium text-teal-400' : 'text-neutral-500'
           }`}
         >
           <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
-          <span>Ещё</span>
+          <span>{tr("Ещё")}</span>
         </button>
       </nav>
     </>

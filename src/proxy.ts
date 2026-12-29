@@ -40,6 +40,11 @@ export function proxy(request: NextRequest) {
   }
 
   if (PUBLIC_PAGE_ROUTES.has(pathname)) {
+    // Telegram's entry always revalidates the signed identity. A prior
+    // browser cookie must never decide who is signed in to the Mini App.
+    if (pathname === '/login' && request.nextUrl.searchParams.get('telegram') === '1') {
+      return NextResponse.next();
+    }
     if (hasSession) {
       return NextResponse.redirect(new URL('/dashboard', request.url));
     }
@@ -62,7 +67,10 @@ export function proxy(request: NextRequest) {
     ) {
       return NextResponse.next();
     }
-    if (isPublicApiRoute(pathname) || hasSession) {
+    // This single server-to-server handler enforces its own dedicated bearer
+    // credential. Other private APIs still require a browser session.
+    if ((pathname === '/api/telegram/reminders' && request.method === 'POST') ||
+        isPublicApiRoute(pathname) || hasSession) {
       return NextResponse.next();
     }
 

@@ -1,5 +1,7 @@
 'use client';
 
+import { usePreferences } from '@/components/LocaleProvider';
+
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import { CheckCircle2, AlertTriangle, Info, X } from 'lucide-react';
 
@@ -22,6 +24,7 @@ export function useToast() {
 }
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const { t: tr } = usePreferences();
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const showToast = useCallback((message: string, type: ToastType = 'success') => {
@@ -42,7 +45,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <div
         role="region"
         aria-live="polite"
-        aria-label="Уведомления"
+        aria-label={tr("Уведомления")}
         className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-[100] flex flex-col gap-2 md:bottom-6"
       >
         {toasts.map((toast) => {
@@ -70,7 +73,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <span className="flex-1 leading-snug">{toast.message}</span>
               <button
                 onClick={() => dismiss(toast.id)}
-                aria-label="Закрыть уведомление"
+                aria-label={tr("Закрыть уведомление")}
                 className="shrink-0 opacity-60 hover:opacity-100 transition-opacity"
               >
                 <X className="h-3.5 w-3.5" />

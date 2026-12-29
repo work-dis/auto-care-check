@@ -12,7 +12,7 @@ function extractReceiptFields(text: string) {
   const dateMatch = normalized.match(
     /\b(\d{2})[./-](\d{2})[./-](\d{2,4})\b/,
   );
-  const currencyMatch = normalized.match(/\b(USD|BYN|RUB|EUR)\b/i);
+  const currencyMatch = normalized.match(/\b(USD|BYN|RUB|EUR|PLN|GBP|CHF)\b/i);
   let filledAt: string | null = null;
   if (dateMatch) {
     const year = dateMatch[3].length === 2 ? `20${dateMatch[3]}` : dateMatch[3];
