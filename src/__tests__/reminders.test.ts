@@ -157,4 +157,43 @@ describe('Reminder Rules and Notifications integration tests', () => {
 
     expect(updated?.status).toBe('cancelled');
   });
+  it('generates only due exact-time rules for the opted-in owner, without duplicate or archived alerts', async () => {
+    const now = new Date();
+    const earliest = new Date(now.getTime() - 10 * 60_000);
+    const other = await prisma.user.create({ data: { username: `scope_other_${Date.now()}`, timezone: 'UTC' } });
+    const fixtureIds: string[] = [];
+    async function fixture(ownerId: string, archivedAt?: Date) {
+      const v = await prisma.vehicle.create({ data: { userId: ownerId, displayName: 'Scope test', make: 'Test', model: 'QA', year: 2020, archivedAt } });
+      fixtureIds.push(v.id);
+      const c = await prisma.maintenanceCategory.create({ data: { vehicleId: v.id, name: 'Scope test category' } });
+      const plan = await prisma.maintenancePlan.create({ data: { vehicleId: v.id, categoryId: c.id, title: 'Scope exact test', kind: 'inspection', scheduleMode: 'manual' } });
+      return { v, plan };
+    }
+    async function rule(v: string, plan: string, offsetMinutes: number) {
+      return prisma.reminderRule.create({ data: { vehicleId: v, maintenancePlanId: plan, triggerType: 'exact_datetime', scheduledAt: new Date(now.getTime() + offsetMinutes * 60_000), sendAtLocalTime: '23:59' } });
+    }
+    try {
+      const mine = await fixture(userId);
+      const archived = await fixture(userId, now);
+      const theirs = await fixture(other.id);
+      const due = await rule(mine.v.id, mine.plan.id, -2);
+      const prior = await rule(mine.v.id, mine.plan.id, -20);
+      const future = await rule(mine.v.id, mine.plan.id, 2);
+      const archivedDue = await rule(archived.v.id, archived.plan.id, -2);
+      const otherDue = await rule(theirs.v.id, theirs.plan.id, -2);
+      const observation = await prisma.observation.create({ data: { vehicleId: mine.v.id, title: 'Scope observation test' } });
+      const observationDue = await prisma.reminderRule.create({ data: { vehicleId: mine.v.id, observationId: observation.id, triggerType: 'exact_datetime', scheduledAt: new Date(now.getTime() - 2 * 60_000) } });
+      const options = { exactFor: [{ userId, earliest }], now };
+      expect(await checkAndGenerateNotifications(options)).toEqual({ createdCount: 2 });
+      const rows = await prisma.notification.findMany({ where: { reminderRuleId: { in: [due.id, prior.id, future.id, archivedDue.id, otherDue.id, observationDue.id] } }, select: { reminderRuleId: true, scheduledFor: true } });
+      expect(rows).toHaveLength(2);
+      expect(rows).toEqual(expect.arrayContaining([{ reminderRuleId: due.id, scheduledFor: now }, { reminderRuleId: observationDue.id, scheduledFor: now }]));
+      expect(await checkAndGenerateNotifications(options)).toEqual({ createdCount: 0 });
+      expect(await checkAndGenerateNotifications({ exactFor: [], now })).toEqual({ createdCount: 0 });
+    } finally {
+      // All created rows are scoped fixtures in autopulse_test.
+      await prisma.vehicle.deleteMany({ where: { id: { in: fixtureIds } } });
+      await prisma.user.delete({ where: { id: other.id } });
+    }
+  });
 });

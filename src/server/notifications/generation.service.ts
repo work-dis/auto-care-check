@@ -100,12 +100,31 @@ export function calculateScheduledTime(
   return scheduled;
 }
 
-export async function checkAndGenerateNotifications() {
-  const now = new Date();
+type ExactReminderScope = { userId: string; earliest: Date };
 
-  // 1. Fetch active rules
+// The daily job handles all routine reminders. Telegram's bounded service poll
+// may additionally generate due exact-time reminders for opted-in users only.
+export async function checkAndGenerateNotifications(options: {
+  exactFor?: readonly ExactReminderScope[];
+  now?: Date;
+} = {}) {
+  const now = options.now ?? new Date();
+  const exactFor = options.exactFor;
+  if (exactFor && exactFor.length === 0) return { createdCount: 0 };
+
+  // 1. Fetch active rules. An archived vehicle must not generate alerts.
   const activeRules = await prisma.reminderRule.findMany({
-    where: { isEnabled: true },
+    where: {
+      isEnabled: true,
+      vehicle: { archivedAt: null },
+      ...(exactFor ? {
+        triggerType: 'exact_datetime',
+        scheduledAt: { lte: now },
+        OR: exactFor.map(({ userId, earliest }) => ({
+          vehicle: { userId, archivedAt: null }, scheduledAt: { gte: earliest },
+        })),
+      } : {}),
+    },
     include: {
       vehicle: {
         include: {
@@ -139,6 +158,8 @@ export async function checkAndGenerateNotifications() {
         rule.scheduledAt &&
         rule.scheduledAt <= now
       ) {
+        const dedupeKey = `observation-${observation.id}-${rule.id}-${rule.scheduledAt.toISOString()}`;
+        if (exactFor && await prisma.notification.findUnique({ where: { dedupeKey }, select: { id: true } })) continue;
         try {
           await prisma.notification.create({
             data: {
@@ -161,7 +182,7 @@ export async function checkAndGenerateNotifications() {
                 user.quietHoursStart,
                 user.quietHoursEnd,
               ),
-              dedupeKey: `observation-${observation.id}-${rule.id}-${rule.scheduledAt.toISOString()}`,
+              dedupeKey,
             },
           });
           createdCount += 1;
@@ -292,12 +313,13 @@ export async function checkAndGenerateNotifications() {
       const serviceCycleIdentity = `${plan.lastCompletedAt?.toISOString() || 'init'}-${plan.lastCompletedMileage || 0}`;
       // dedupeKey = reminderRuleId + planId + serviceCycleIdentity + triggerOccurrence
       const dedupeKey = `${rule.id}-${plan.id}-${serviceCycleIdentity}-${triggerOccurrence}`;
+      if (exactFor && await prisma.notification.findUnique({ where: { dedupeKey }, select: { id: true } })) continue;
 
       // Calculate scheduledFor time based on user quiet hours
       const scheduledFor = calculateScheduledTime(
         now,
         user.timezone,
-        rule.sendAtLocalTime || user.defaultReminderTime,
+        rule.triggerType === 'exact_datetime' ? '00:00' : rule.sendAtLocalTime || user.defaultReminderTime,
         user.quietHoursStart,
         user.quietHoursEnd
       );
@@ -327,8 +349,11 @@ export async function checkAndGenerateNotifications() {
     }
   }
 
+  if (exactFor) return { createdCount };
+
   const expiringDocuments = await prisma.vehicleDocument.findMany({
     where: {
+      vehicle: { archivedAt: null },
       expiresAt: {
         not: null,
         lte: new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000),
