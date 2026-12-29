@@ -3,8 +3,9 @@
 import { usePreferences } from '@/components/LocaleProvider';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
-import { BarChart3, Car, LayoutDashboard, Settings, Bell, Wrench, ClipboardList, Eye, FileClock, Fuel } from 'lucide-react';
+import { BarChart3, Car, LayoutDashboard, Settings, Bell, ClipboardList, Eye, FileClock, Fuel } from 'lucide-react';
 
 interface SidebarUser {
   username: string;
@@ -42,9 +43,7 @@ export default function Sidebar({ user }: SidebarProps) {
       {/* Logo Area */}
       <div className="flex h-16 items-center px-6 border-b border-neutral-900">
         <Link href="/dashboard" className="flex items-center gap-2.5 font-bold tracking-tight text-white">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500 text-black shadow-md shadow-teal-500/20">
-            <Wrench className="h-4.5 w-4.5" />
-          </div>
+          <Image src="/autopulse.svg" width={32} height={32} alt="" unoptimized />
           <span className="text-lg">AutoPulse</span>
         </Link>
       </div>

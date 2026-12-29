@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { Wrench } from 'lucide-react';
+import Image from 'next/image';
 import { usePreferences } from '@/components/LocaleProvider';
 import { LOCALES, LOCALE_LABELS, type Locale } from '@/i18n/catalog';
 
@@ -62,9 +62,7 @@ export default function RegisterPage() {
     <div className="w-full max-w-md">
       {/* Logo / Branding */}
       <div className="text-center mb-8">
-        <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-500 text-black">
-          <Wrench className="h-6 w-6" aria-hidden="true" />
-        </div>
+        <Image src="/autopulse.svg" width={56} height={56} alt="" className="mx-auto mb-3" unoptimized />
         <h1 className="text-2xl font-bold text-neutral-100">AutoPulse</h1>
         <select aria-label={t('Язык')} value={locale} onChange={(e) => setPreferences({ locale: e.target.value as Locale })} className="mt-3 rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-base text-neutral-300">{LOCALES.map(value => <option key={value} value={value}>{LOCALE_LABELS[value]}</option>)}</select>
         <p className="text-neutral-500 text-sm mt-1">

@@ -5,6 +5,7 @@ import { usePreferences } from '@/components/LocaleProvider';
 import { RefreshCw, UserCircle2, WifiOff } from 'lucide-react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Image from 'next/image';
 import BottomNav from '@/components/BottomNav';
 import NotificationBell from '@/components/NotificationBell';
 import Sidebar from '@/components/Sidebar';
@@ -126,7 +127,10 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar user={user} />
       <div className="flex-1 flex min-h-screen flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pl-64 md:pb-0">
         <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-neutral-900 bg-[#0c0c0e]/60 px-4 backdrop-blur-md md:px-8">
+          <div className="flex items-center gap-2">
+            <Image src="/autopulse.svg" width={28} height={28} alt="AutoPulse" className="md:hidden" unoptimized />
           <span className="text-sm font-bold tracking-tight text-neutral-400">{tr("Бортовой компьютер")}</span>
+          </div>
           <div className="flex items-center gap-3">
             <NotificationBell />
             <div className="hidden items-center gap-3 rounded-full border border-neutral-800 bg-neutral-950/80 px-3 py-1.5 md:flex">

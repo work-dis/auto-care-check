@@ -1,7 +1,8 @@
-const CACHE_NAME = 'autopulse-static-v2';
+const CACHE_NAME = 'autopulse-static-v3';
 
 const PRECACHE_URLS = [
   '/manifest.json',
+  '/autopulse.svg',
   '/favicon.ico',
   '/icon-192x192.png',
   '/icon-512x512.png',
