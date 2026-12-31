@@ -5,6 +5,7 @@ import AppShell from "@/components/AppShell";
 import { ToastProvider } from "@/components/ToastProvider";
 import { LocaleProvider } from "@/components/LocaleProvider";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import DorNewYearGreeting from "@/components/DorNewYearGreeting";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -42,6 +43,7 @@ export default function RootLayout({
         <LocaleProvider>
         <ToastProvider>
           <ServiceWorkerRegister />
+          <DorNewYearGreeting />
           <AppShell>{children}</AppShell>
         </ToastProvider>
         </LocaleProvider>

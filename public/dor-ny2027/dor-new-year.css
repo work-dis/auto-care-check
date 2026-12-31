@@ -1,0 +1,27 @@
+/* Namespaced styles only. No global modifications. */
+dialog.dor-ny2027 {
+  box-sizing:border-box; color:#f1f0f3; background:#17181d;
+  border:1px solid rgba(216,219,255,.25); border-radius:24px;
+  padding:0; width:min(440px,calc(100vw - 28px)); max-width:calc(100vw - 28px);
+  max-height:calc(100vh - 40px); max-height:calc(100dvh - 40px);
+  max-height:calc(100dvh - max(24px,env(safe-area-inset-top)) - max(24px,env(safe-area-inset-bottom)));
+  margin:auto; overflow:auto; overscroll-behavior:contain;
+  box-shadow:0 24px 100px #000b; text-align:center;
+  font:400 16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+}
+dialog.dor-ny2027:not([open]) { display:none !important; }
+dialog.dor-ny2027::backdrop {background:rgba(9,10,15,.78); backdrop-filter:blur(7px);}
+.dor-ny2027 .dor-ny2027-card {position:relative;padding:26px 20px 20px;box-sizing:border-box;}
+.dor-ny2027 .dor-ny2027-logo {display:block;width:78px;height:auto;margin:2px auto 22px;object-fit:contain}
+.dor-ny2027 .dor-ny2027-close {position:absolute;top:8px;right:9px;min-width:44px;min-height:44px;border:0;border-radius:22px;background:transparent;color:#d8dbff;font:400 30px/1 sans-serif;cursor:pointer}
+.dor-ny2027 h2 {margin:0 12px 12px;color:#f1f0f3;font-size:clamp(23px,6.2vw,30px);line-height:1.13;font-weight:650;letter-spacing:-.03em}
+.dor-ny2027 .dor-ny2027-art {box-sizing:border-box;display:block;width:100%;height:auto;max-height:30vh;max-height:30dvh;object-fit:contain;margin:0 auto 13px;border-radius:14px;background:#17181d}
+.dor-ny2027 .dor-ny2027-wish {font-weight:600;font-size:clamp(17px,4.7vw,21px);line-height:1.25;color:#d8dbff;margin:0 0 8px}
+.dor-ny2027 #dor-ny2027-desc {font-size:14px;line-height:1.45;color:#d8d8e2;max-width:330px;margin:0 auto 22px}
+.dor-ny2027 .dor-ny2027-continue {box-sizing:border-box;display:block;width:100%;min-height:48px;padding:12px 16px;border:0;border-radius:13px;line-height:1.25;font-family:inherit;font-weight:650;font-size:16px;cursor:pointer;background:#d8dbff;color:#17181d}
+.dor-ny2027 button:focus-visible {outline:2px solid #fff;outline-offset:3px;}
+@media (max-height:570px) {.dor-ny2027 .dor-ny2027-card{padding:18px 16px 16px}.dor-ny2027 .dor-ny2027-logo{margin-bottom:10px}.dor-ny2027 #dor-ny2027-desc{margin-bottom:12px}}
+@media (prefers-reduced-motion:no-preference) {dialog.dor-ny2027[open]{animation:dor-ny2027-in .23s ease-out;}@keyframes dor-ny2027-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:none}}}
+
+.dor-ny2027 .dor-ny2027-optout { display:block; min-height:44px; margin:4px auto -4px; background:transparent; color:#d8d8e2; border:0; padding:8px 14px; cursor:pointer; font:500 13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+.dor-ny2027 .dor-ny2027-optout:hover { color:#fff; }
